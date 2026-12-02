@@ -15,6 +15,6 @@ This supersedes the earlier Data Science-first order. Each phase is a gated mile
 | 9 | ISO / Stock and other projects | Independent adapters; no changes to existing repos without approval |
 
 ## Next actionable milestone
-Phase 2 only. Inspect existing tree and preserve backend. Scaffold wallpaper/ with React/TypeScript/Vite/R3F, orthographic camera, control/workspace/server/lounge zones, three labeled mock agents, typed adapter boundary and deterministic mock state. Support static build and document local commands. Minimal state animations can be included if inexpensive; deeper animations and actual Wallpaper Engine host testing remain separate. Do not deploy GCP or integrate LLMs. Do not spend time on CSV/console enhancements unless fixing a regression.
+Phase 4 — Wallpaper Engine compatibility. Import the production `wallpaper/dist/` build in the actual Windows host. Verify relative assets, rendering, multiple resolutions, pause and resume, multi-display behavior, and hardware performance. Keep the existing management console and Phase 1 backend. Record the host, test conditions, and observed limitations in [CURRENT_STATE.md](CURRENT_STATE.md).
 
 Read VERIFICATION.md before declaring completion. Update CURRENT_STATE.md and commit changes in small units.

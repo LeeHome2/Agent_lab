@@ -1,4 +1,21 @@
-# Current state — 2026-12-02
+# Current state — 2026-12-03
+
+## Phase 3 — Character states and animations
+
+Completed and verified on Windows on `phase3/character-animation`. Implementation commit `325a1fa16c22b711c138d88438c24c285450582f`.
+
+Idle, working, completed and failed use distinct poses and glyphs. Completion and failure motions play once, then settle. State changes blend from the previous pose over 350 ms. Pause and hidden-page handling freeze the current pose and stop the simulation and render intervals. Reduced motion preserves discrete state changes with static poses. [ADR 003](decisions/003-wallpaper-character-motion.md) records the decision.
+
+| Check | Result |
+| --- | --- |
+| `npm run typecheck` and `npm test` | Passed. Eight unit tests cover mock playback, state signatures, deterministic blends, terminal poses, pause and reduced motion. |
+| `npm run build` and `npm run preview -- --port 5173 --strictPort` | Build and local serving passed. The existing Vite chunk-size warning remains. |
+| Chrome WebGL2 on Windows with SwiftShader | Verified distinct moving frames, completion and failure glyphs, an unchanged paused frame, reduced motion, hidden-page timer cleanup, local asset requests, and 1440×900 plus 390×844 layouts. Observed 28 frame clears over 1.44 s while active and zero over 0.70 s while paused. |
+| Backend compatibility | Git comparison with the Phase 2 base shows the API, DB migrations, backend tests and Compose files are unchanged. Phase 1's 22-test run is recorded below. |
+
+**Next** is Phase 4 Wallpaper Engine compatibility. The browser result uses software WebGL. Actual hardware performance, app import, placement, pause behavior, and multi-display operation still need Windows host verification.
+
+
 
 ## Phase 2 — Wallpaper Foundation
 

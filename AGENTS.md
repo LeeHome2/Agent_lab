@@ -1,7 +1,7 @@
 # Agent Living Lab
 
 ## Start here
-Read [current state](docs/CURRENT_STATE.md), [roadmap](docs/ROADMAP.md), and [architecture](docs/ARCHITECTURE.md) before changing code. Consult [vision](docs/PROJECT_VISION.md), [event contract](docs/EVENT_CONTRACT.md), and [verification](docs/VERIFICATION.md) for the relevant work. Current priority: Phase 2 — Wallpaper Foundation (v3.2). The existing backend is not to be rewritten.
+Read [current state](docs/CURRENT_STATE.md), [roadmap](docs/ROADMAP.md), and [architecture](docs/ARCHITECTURE.md) before changing code. Consult [vision](docs/PROJECT_VISION.md), [event contract](docs/EVENT_CONTRACT.md), and [verification](docs/VERIFICATION.md) for the relevant work. CURRENT_STATE.md identifies the active milestone in the v3.2 roadmap. The existing backend is not to be rewritten.
 
 ## Rules
 - Keep development local in this repository; leave ISO, Stock, Team_Gunchi and Finbrief repositories untouched.
