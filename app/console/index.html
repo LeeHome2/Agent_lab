@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Agent Living Lab · 운영 화면</title>
+  <link rel="stylesheet" href="./console.css">
+  <script src="./console.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark" aria-hidden="true"></span><span>Agent Living Lab</span></div>
+    <a class="api-link" href="/docs">API 문서</a>
+  </header>
+  <div class="workspace">
+    <aside class="sidebar">
+      <label for="project-picker">프로젝트</label>
+      <select id="project-picker" disabled><option value="">프로젝트 선택</option></select>
+      <button class="side-action" id="more-projects" type="button" hidden>프로젝트 더 보기</button>
+      <button class="side-action" id="add-project" type="button">프로젝트 등록</button>
+    </aside>
+
+    <main>
+      <header class="page-header">
+        <div><h1 id="project-title">운영 화면</h1><p id="project-id" class="project-id" hidden></p></div>
+        <div class="page-actions">
+          <button id="refresh" type="button">새로고침</button>
+          <button id="add-task" class="primary" type="button" disabled>작업 추가</button>
+        </div>
+      </header>
+      <p id="notice" role="status" class="notice" hidden></p>
+      <div class="metrics" aria-label="상태별 작업 수" id="metrics">
+        <button type="button" data-status="" aria-pressed="true" disabled><span>전체</span><strong>—</strong></button>
+        <button type="button" data-status="queued" aria-pressed="false" disabled><span><i class="dot queued"></i>대기</span><strong>—</strong></button>
+        <button type="button" data-status="running" aria-pressed="false" disabled><span><i class="dot running"></i>실행 중</span><strong>—</strong></button>
+        <button type="button" data-status="completed" aria-pressed="false" disabled><span><i class="dot completed"></i>완료</span><strong>—</strong></button>
+        <button type="button" data-status="failed" aria-pressed="false" disabled><span><i class="dot failed"></i>실패</span><strong>—</strong></button>
+        <button type="button" data-status="cancelled" aria-pressed="false" disabled><span><i class="dot cancelled"></i>취소</span><strong>—</strong></button>
+      </div>
+
+      <div class="panels">
+        <section class="panel task-panel" aria-labelledby="task-heading">
+          <div class="panel-header">
+            <h2 id="task-heading">작업 목록</h2>
+            <div class="task-panel-tools">
+              <span id="task-filter" class="filter-label">전체</span>
+              <a id="export-tasks" class="download-link" download hidden>CSV 다운로드</a>
+            </div>
+          </div>
+          <form id="task-search" class="task-search" role="search" hidden>
+            <label for="task-query">제목 검색</label>
+            <div class="search-controls">
+              <input id="task-query" type="search" maxlength="200" autocomplete="off">
+              <button type="submit">검색</button>
+              <button id="clear-search" type="button" hidden>지우기</button>
+            </div>
+          </form>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th scope="col">작업</th><th scope="col">상태</th><th scope="col">시도</th><th scope="col">갱신</th></tr></thead>
+              <tbody id="task-rows"></tbody>
+            </table>
+          </div>
+          <p id="task-empty" class="empty">프로젝트를 불러오는 중입니다.</p>
+          <div class="pager">
+            <button id="previous-page" type="button" disabled>이전</button>
+            <span id="page-number">1페이지</span>
+            <button id="next-page" type="button" disabled>다음</button>
+          </div>
+        </section>
+
+        <section class="panel detail-panel" aria-labelledby="detail-heading">
+          <div class="panel-header"><h2 id="detail-heading">작업 상세</h2></div>
+          <div id="task-detail" aria-live="polite"><p class="empty">목록에서 작업을 선택하세요.</p></div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <dialog id="project-dialog" aria-labelledby="project-dialog-title">
+    <form id="project-form">
+      <h2 id="project-dialog-title">프로젝트 등록</h2>
+      <label>프로젝트 이름<input name="name" required maxlength="120" autofocus></label>
+      <p class="form-error" role="alert" hidden></p>
+      <div class="dialog-actions"><button type="button" data-close>취소</button><button class="primary" type="submit">등록</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="task-dialog" aria-labelledby="task-dialog-title">
+    <form id="task-form">
+      <h2 id="task-dialog-title">Mock 작업 추가</h2>
+      <label>작업 이름<input name="title" required maxlength="200" autofocus></label>
+      <label>메시지 <span class="optional">선택</span><input name="message"></label>
+      <label>실행 지연 (ms)<input name="delay_ms" type="number" min="0" max="5000" step="1" value="0"></label>
+      <label class="check"><input name="fail" type="checkbox"> Mock 실패 발생</label>
+      <p class="form-error" role="alert" hidden></p>
+      <div class="dialog-actions"><button type="button" data-close>취소</button><button class="primary" type="submit">작업 추가</button></div>
+    </form>
+  </dialog>
+</body>
+</html>

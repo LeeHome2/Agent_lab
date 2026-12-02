@@ -1,0 +1,64 @@
+name: agent-living-lab
+
+x-app: &app
+  image: agent-living-lab-app:local
+  build: .
+  environment: &app-environment
+    DATABASE_URL: postgresql+psycopg://living_lab:living_lab_local@db:5432/living_lab
+
+x-app-dependencies: &app-dependencies
+  db:
+    condition: service_healthy
+  migrate:
+    condition: service_completed_successfully
+
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: living_lab
+      POSTGRES_USER: living_lab
+      POSTGRES_PASSWORD: living_lab_local
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "living_lab", "-d", "living_lab"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  migrate:
+    <<: *app
+    command: ["alembic", "upgrade", "head"]
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    <<: *app
+    environment:
+      <<: *app-environment
+      WORKER_API_TOKEN: ${WORKER_API_TOKEN:-}
+    depends_on: *app-dependencies
+    ports:
+      - "127.0.0.1:8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health', timeout=2).close()"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  worker:
+    <<: *app
+    command: ["python", "-m", "app.worker"]
+    environment:
+      <<: *app-environment
+      WORKER_QUEUE_BACKEND: ${WORKER_QUEUE_BACKEND:-postgres}
+      WORKER_API_URL: http://api:8000
+      WORKER_API_TOKEN: ${WORKER_API_TOKEN:-}
+    depends_on: *app-dependencies
+    stop_grace_period: 10s
+    restart: unless-stopped
+
+volumes:
+  pgdata:
