@@ -1,9 +1,15 @@
 # Agent Living Lab
 
-- Keep Phase 1 local and scoped to this directory. Leave ISO and Stock repositories untouched.
-- Use Python 3.12, FastAPI, PostgreSQL 16, SQLAlchemy 2, Alembic, Docker Compose, and pytest.
-- Keep API, queue, and Mock Worker boundaries separate. The Worker uses the queue protocol.
-- Update Task, Run, and Event atomically on each state transition. Apply schema changes through Alembic.
-- Publish the API on loopback only. Keep PostgreSQL on the Compose network.
-- Run the PostgreSQL integration tests before reporting completion. Tests use temporary schemas.
-- Document Windows commands in README.md. Keep real agent services outside Phase 1.
+## Start here
+Read [current state](docs/CURRENT_STATE.md), [roadmap](docs/ROADMAP.md), and [architecture](docs/ARCHITECTURE.md) before changing code. Consult [vision](docs/PROJECT_VISION.md), [event contract](docs/EVENT_CONTRACT.md), and [verification](docs/VERIFICATION.md) for the relevant work. Current priority: Phase 2 — Wallpaper Foundation (v3.2). The existing backend is not to be rewritten.
+
+## Rules
+- Keep development local in this repository; leave ISO, Stock, Team_Gunchi and Finbrief repositories untouched.
+- Preserve Python 3.12, FastAPI, PostgreSQL 16, SQLAlchemy 2, Alembic, Docker Compose, pytest and existing API compatibility.
+- Keep API, queue and Worker boundaries separate. Update Task, Run and Event atomically; use Alembic for schema changes.
+- Publish API on loopback only; keep PostgreSQL on the Compose network. Never commit credentials, private datasets, transcripts or local machine paths.
+- No cloud deployment, paid API calls, real agent execution, or external project changes without explicit approval.
+- For wallpaper work follow wallpaper/AGENTS.md; retain the existing /console/ as the management UI.
+- Run relevant tests and builds; distinguish tests actually executed from those not run. PostgreSQL tests use temporary schemas.
+- Update CURRENT_STATE.md after each milestone, including test commands/results, limitations and next step; record architecture changes in docs/decisions/.
+- Prefer small commits, do not overwrite unrelated local changes, and do not add dependencies without a reason.
