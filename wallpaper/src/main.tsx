@@ -1,0 +1,109 @@
+import { Component, StrictMode, useEffect, useState } from 'react'
+import type { ReactNode } from 'react'
+import { createRoot } from 'react-dom/client'
+import { createMockDataSource } from './mock-scene'
+import { LabScene } from './scene/lab-scene'
+import { presentStatus, roomLabels } from './scene-state'
+import './styles.css'
+
+function useReducedMotion() {
+  const query = '(prefers-reduced-motion: reduce)'
+  const [reduced, setReduced] = useState(() => window.matchMedia(query).matches)
+  useEffect(() => {
+    const media = window.matchMedia(query)
+    const sync = () => setReduced(media.matches)
+    media.addEventListener('change', sync)
+    sync()
+    return () => media.removeEventListener('change', sync)
+  }, [])
+  return reduced
+}
+
+function usePageVisibility() {
+  const [visible, setVisible] = useState(() => !document.hidden)
+  useEffect(() => {
+    const sync = () => setVisible(!document.hidden)
+    document.addEventListener('visibilitychange', sync)
+    sync()
+    return () => document.removeEventListener('visibilitychange', sync)
+  }, [])
+  return visible
+}
+
+class SceneBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false }
+
+  static getDerivedStateFromError() {
+    return { failed: true }
+  }
+
+  render() {
+    if (this.state.failed) {
+      return <p className="scene-fallback">The 3D scene could not start. The simulated activity is still shown below.</p>
+    }
+    return this.props.children
+  }
+}
+
+function App() {
+  const [source] = useState(createMockDataSource)
+  const [snapshot, setSnapshot] = useState(source.getSnapshot)
+  const [paused, setPaused] = useState(false)
+  const reduced = useReducedMotion()
+  const visible = usePageVisibility()
+  const running = visible && !paused
+
+  useEffect(() => {
+    if (running) return source.subscribe(setSnapshot)
+  }, [running, source])
+
+  return (
+    <main className="wallpaper" data-motion={running && !reduced ? 'on' : 'off'}>
+      <header className="hero">
+        <div className="brand">
+          <span className="brand-mark" aria-hidden="true"><i /><i /><i /></span>
+          <div>
+            <h1>Agent Living Lab</h1>
+            <p>Wallpaper Foundation</p>
+          </div>
+        </div>
+        <div className="tools">
+          <span className="mode"><i aria-hidden="true" /> Mock simulation</span>
+          <button className="playback" type="button" onClick={() => setPaused(!paused)}>
+            <span className={paused ? 'play-icon' : 'pause-icon'} aria-hidden="true" />
+            {paused ? 'Resume' : 'Pause'}
+          </button>
+        </div>
+      </header>
+
+      <section className="stage" aria-label="Isometric model of control, workspace, server and lounge">
+        <SceneBoundary>
+          <LabScene snapshot={snapshot} animated={running && !reduced} />
+        </SceneBoundary>
+      </section>
+
+      <section className="activity" aria-label="Simulated agent activity">
+        <ul className="agents">
+          {snapshot.agents.map((agent) => {
+            const { status, label } = presentStatus(snapshot.connection, agent)
+            return (
+              <li className="agent-card" data-status={status} key={agent.id}>
+                <div className="agent-avatar" data-agent={agent.id} aria-hidden="true">{agent.label[0]}</div>
+                <div className="agent-copy">
+                  <h2>{agent.label}</h2>
+                  <p>{agent.activity}</p>
+                </div>
+                <div className="agent-meta">
+                  <span className="status"><i aria-hidden="true" />{label}</span>
+                  <span>{roomLabels[agent.roomId]}</span>
+                </div>
+              </li>
+            )
+          })}
+        </ul>
+      </section>
+    </main>
+  )
+}
+
+createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>)
