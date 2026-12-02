@@ -73,8 +73,8 @@ test('one timer serves all subscriptions and resubscribing keeps the paused fram
 
 test('stale and disconnected data remain distinguishable from work', () => {
   const agent = createMockDataSource().getSnapshot().agents[0]
-  assert.deepEqual(presentStatus('connected', agent), { status: 'working', label: 'Working' })
-  assert.deepEqual(presentStatus('stale', agent), { status: 'stale', label: 'Stale' })
-  assert.deepEqual(presentStatus('disconnected', agent), { status: 'offline', label: 'Offline' })
+  assert.deepEqual(presentStatus('connected', agent), { status: 'working', label: 'Working', glyph: '≋' })
+  assert.deepEqual(presentStatus('stale', agent), { status: 'stale', label: 'Stale', glyph: '–' })
+  assert.deepEqual(presentStatus('disconnected', agent), { status: 'offline', label: 'Offline', glyph: '–' })
   assert.equal(presentStatus('connected', { ...agent, status: 'cancelled' }).label, 'Cancelled')
 })

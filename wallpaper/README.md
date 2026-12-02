@@ -12,7 +12,14 @@ npm ci
 npm run dev
 ```
 
-Open the URL printed by Vite. The default is `http://127.0.0.1:5173/`. Pause freezes the simulation and motion. Resume continues from the current scene. Hidden tabs stop both timers. With the browser's reduced-motion preference, the animated bobbing stops and the activity still changes in discrete steps.
+Open the URL printed by Vite. The default is `http://127.0.0.1:5173/`. Pause freezes the simulation and each pose. Resume continues from the current scene. Hidden tabs stop both timers. With reduced motion enabled, agents switch directly to distinct static poses as mock activity changes.
+
+| State | Character motion | On-screen marker |
+| --- | --- | --- |
+| Idle | Gentle breathing and scanning | Dot |
+| Working | Forward lean and alternating reaches | Waves and a green floor ring |
+| Completed | One brief arm lift followed by an upright rest pose | Check and a blue floor ring |
+| Failed | Short recoil followed by a lowered head | Exclamation and a warm red floor ring |
 
 ## Check and build
 

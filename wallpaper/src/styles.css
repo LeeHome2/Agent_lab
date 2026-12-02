@@ -86,7 +86,7 @@ h1 {
 }
 
 .mode { color: #d1d9c9; background: #27312a; font-size: .9rem; }
-.mode i, .status i, .scene-agent-label i {
+.mode i {
   width: .46rem;
   height: .46rem;
   flex: 0 0 auto;
@@ -205,6 +205,14 @@ h1 {
 .agent-copy p { margin-top: .2rem; overflow-wrap: anywhere; }
 .agent-meta { display: grid; justify-items: end; gap: .24rem; }
 .status { display: inline-flex; align-items: center; gap: .38rem; color: #e5ece0; white-space: nowrap; }
+.status-symbol {
+  display: inline-grid;
+  place-items: center;
+  width: .9rem;
+  height: .9rem;
+  color: var(--status-color, #a3b1a4);
+  font: normal 750 .93rem / 1 "Segoe UI Symbol", system-ui, sans-serif;
+}
 [data-status="working"] { --status-color: #a5d9b6; }
 [data-status="completed"] { --status-color: #a7d9e0; }
 [data-status="failed"] { --status-color: #e5a399; }

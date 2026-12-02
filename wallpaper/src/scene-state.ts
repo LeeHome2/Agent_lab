@@ -40,7 +40,7 @@ export interface SceneDataSource {
   subscribe(listener: (snapshot: SceneSnapshot) => void): () => void
 }
 
-type DisplayStatus = ActivityStatus | 'stale'
+export type DisplayStatus = ActivityStatus | 'stale'
 
 const statusText: Record<DisplayStatus, string> = {
   idle: 'Idle',
@@ -54,8 +54,20 @@ const statusText: Record<DisplayStatus, string> = {
   stale: 'Stale',
 }
 
+const glyphs: Record<DisplayStatus, string> = {
+  idle: '•',
+  queued: '…',
+  working: '≋',
+  completed: '✓',
+  failed: '!',
+  cancelled: '×',
+  offline: '–',
+  unknown: '?',
+  stale: '–',
+}
+
 export function presentStatus(connection: SceneSnapshot['connection'], agent: SceneAgent) {
   const status: DisplayStatus =
     connection === 'disconnected' ? 'offline' : connection === 'stale' ? 'stale' : agent.status
-  return { status, label: statusText[status] }
+  return { status, label: statusText[status], glyph: glyphs[status] }
 }

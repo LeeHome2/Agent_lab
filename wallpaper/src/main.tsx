@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { createMockDataSource } from './mock-scene'
 import { LabScene } from './scene/lab-scene'
+import type { MotionMode } from './character-motion'
 import { presentStatus, roomLabels } from './scene-state'
 import './styles.css'
 
@@ -52,24 +53,25 @@ function App() {
   const reduced = useReducedMotion()
   const visible = usePageVisibility()
   const running = visible && !paused
+  const motion: MotionMode = !running ? 'paused' : reduced ? 'reduced' : 'animated'
 
   useEffect(() => {
     if (running) return source.subscribe(setSnapshot)
   }, [running, source])
 
   return (
-    <main className="wallpaper" data-motion={running && !reduced ? 'on' : 'off'}>
+    <main className="wallpaper" data-motion={motion === 'animated' ? 'on' : 'off'}>
       <header className="hero">
         <div className="brand">
           <span className="brand-mark" aria-hidden="true"><i /><i /><i /></span>
           <div>
             <h1>Agent Living Lab</h1>
-            <p>Wallpaper Foundation</p>
+            <p>Wallpaper</p>
           </div>
         </div>
         <div className="tools">
           <span className="mode"><i aria-hidden="true" /> Mock simulation</span>
-          <button className="playback" type="button" onClick={() => setPaused(!paused)}>
+          <button className="playback" type="button" onClick={() => setPaused((current) => !current)}>
             <span className={paused ? 'play-icon' : 'pause-icon'} aria-hidden="true" />
             {paused ? 'Resume' : 'Pause'}
           </button>
@@ -78,14 +80,14 @@ function App() {
 
       <section className="stage" aria-label="Isometric model of control, workspace, server and lounge">
         <SceneBoundary>
-          <LabScene snapshot={snapshot} animated={running && !reduced} />
+          <LabScene snapshot={snapshot} motion={motion} />
         </SceneBoundary>
       </section>
 
       <section className="activity" aria-label="Simulated agent activity">
         <ul className="agents">
           {snapshot.agents.map((agent) => {
-            const { status, label } = presentStatus(snapshot.connection, agent)
+            const { status, label, glyph } = presentStatus(snapshot.connection, agent)
             return (
               <li className="agent-card" data-status={status} key={agent.id}>
                 <div className="agent-avatar" data-agent={agent.id} aria-hidden="true">{agent.label[0]}</div>
@@ -94,7 +96,7 @@ function App() {
                   <p>{agent.activity}</p>
                 </div>
                 <div className="agent-meta">
-                  <span className="status"><i aria-hidden="true" />{label}</span>
+                  <span className="status"><i className="status-symbol" aria-hidden="true">{glyph}</i>{label}</span>
                   <span>{roomLabels[agent.roomId]}</span>
                 </div>
               </li>

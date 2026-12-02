@@ -8,7 +8,7 @@
     "dev": "vite --host 127.0.0.1",
     "preview": "vite preview --host 127.0.0.1",
     "typecheck": "tsc --noEmit",
-    "test": "tsc --project tsconfig.test.json && node --test .test-dist/mock-scene.test.js",
+    "test": "tsc --project tsconfig.test.json && node --test .test-dist/mock-scene.test.js .test-dist/character-motion.test.js",
     "build": "vite build"
   },
   "dependencies": {
