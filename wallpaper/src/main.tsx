@@ -1,11 +1,14 @@
-import { Component, StrictMode, useEffect, useState } from 'react'
+import { Component, StrictMode, useEffect, useState, useSyncExternalStore } from 'react'
 import type { ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { createMockDataSource } from './mock-scene'
 import { LabScene } from './scene/lab-scene'
 import type { MotionMode } from './character-motion'
 import { presentStatus, roomLabels } from './scene-state'
+import { installWallpaperHost } from './wallpaper-host'
 import './styles.css'
+
+const host = installWallpaperHost(window)
 
 function useReducedMotion() {
   const query = '(prefers-reduced-motion: reduce)'
@@ -52,7 +55,8 @@ function App() {
   const [paused, setPaused] = useState(false)
   const reduced = useReducedMotion()
   const visible = usePageVisibility()
-  const running = visible && !paused
+  const hostPlayback = useSyncExternalStore(host.subscribe, host.getSnapshot)
+  const running = visible && !paused && !hostPlayback.paused
   const motion: MotionMode = !running ? 'paused' : reduced ? 'reduced' : 'animated'
 
   useEffect(() => {
@@ -80,7 +84,7 @@ function App() {
 
       <section className="stage" aria-label="Isometric model of control, workspace, server and lounge">
         <SceneBoundary>
-          <LabScene snapshot={snapshot} motion={motion} />
+          <LabScene snapshot={snapshot} motion={motion} fps={hostPlayback.fps} />
         </SceneBoundary>
       </section>
 

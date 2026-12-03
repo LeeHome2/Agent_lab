@@ -32,4 +32,12 @@ npm run preview
 
 Open the preview URL printed by Vite to use the built `dist/` folder. The build uses relative asset URLs and bundles runtime dependencies. The app runs against deterministic fixtures without a backend or an asset CDN. WebGL 2 is required for the 3D canvas. The activity list remains available if the scene cannot start.
 
-The mock adapter implements `SceneDataSource` and owns the only simulation timer. The scene receives typed snapshots. Rendering requests are capped at 20 per second by the animation timer, with extra frames allowed on state changes and resize. Wallpaper Engine import, hardware performance and OS-level pause behavior are Phase 4 verification items.
+The mock adapter implements `SceneDataSource` and owns the simulation timer. The scene receives typed snapshots. Animation requests use a 20 FPS ceiling, with extra frames allowed on scene changes and resize.
+
+## Import into Wallpaper Engine
+
+1. Run `npm run build` in this directory.
+2. In the Wallpaper Engine editor, choose **Create Wallpaper** and select `dist/index.html`. The editor copies the adjacent `assets/` directory into its local project. Rebuild and copy the updated output into the local project when testing changes.
+3. Use the local editor preview or a named test window to check the scene. The **Pause** button freezes the mock state and pose. Wallpaper Engine's pause callback uses the same freeze path. The host FPS setting can lower the animation rate below 20 FPS.
+
+See the [official web import guide](https://docs.wallpaperengine.io/en/web/first/gettingstarted.html) and the [Windows verification results](../docs/CURRENT_STATE.md).

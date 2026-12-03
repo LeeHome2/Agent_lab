@@ -2,7 +2,6 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import type { RefObject } from 'react'
 import { OrthographicCamera, Vector3 } from 'three'
-import { MAX_ANIMATION_FPS } from '../character-motion'
 import type { MotionMode } from '../character-motion'
 import { presentStatus, roomLabels } from '../scene-state'
 import type { RoomId, SceneAgent, SceneSnapshot } from '../scene-state'
@@ -31,13 +30,13 @@ function SceneCamera() {
   return null
 }
 
-function FramePacer({ animated }: { animated: boolean }) {
+function FramePacer({ animated, fps }: { animated: boolean; fps: number }) {
   const invalidate = useThree((state) => state.invalidate)
   useEffect(() => {
     if (!animated) return
-    const timer = window.setInterval(invalidate, 1000 / MAX_ANIMATION_FPS)
+    const timer = window.setInterval(invalidate, 1000 / fps)
     return () => window.clearInterval(timer)
-  }, [animated, invalidate])
+  }, [animated, fps, invalidate])
   return null
 }
 
@@ -75,7 +74,7 @@ function ProjectLabels({ layer, anchors }: {
 
 const rooms = Object.keys(roomLabels) as RoomId[]
 
-export function LabScene({ snapshot, motion }: { snapshot: SceneSnapshot; motion: MotionMode }) {
+export function LabScene({ snapshot, motion, fps }: { snapshot: SceneSnapshot; motion: MotionMode; fps: number }) {
   const layer = useRef<HTMLDivElement>(null)
   const anchors = useMemo(() => {
     const map = new Map<string, Vec3>()
@@ -97,7 +96,7 @@ export function LabScene({ snapshot, motion }: { snapshot: SceneSnapshot; motion
         camera={{ position: [13, 11, 15], near: 0.1, far: 70 }}
         fallback={<p className="scene-fallback">WebGL is unavailable. The simulated activity is shown below.</p>}>
         <SceneCamera />
-        <FramePacer animated={motion === 'animated'} />
+        <FramePacer animated={motion === 'animated'} fps={fps} />
         <ProjectLabels layer={layer} anchors={anchors} />
         <hemisphereLight args={['#fcf5dc', '#526865', 2.15]} />
         <directionalLight position={[3, 9, 6]} color="#fff0d3" intensity={2.0} />
