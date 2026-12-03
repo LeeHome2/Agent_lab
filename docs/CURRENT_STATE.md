@@ -1,5 +1,21 @@
 # Current state — 2026-12-03
 
+## Phase 4 — Wallpaper Engine compatibility
+
+Implementation and local verification on `phase4/wallpaper-engine`. The multi-display and native desktop pause checks remain open. [ADR 004](decisions/004-wallpaper-engine-playback.md) records the host adapter and the decision to reuse the portable Vite build.
+
+| Check | Result |
+| --- | --- |
+| Type check, unit tests and build | `npm run typecheck`, `npm test` and `npm run build` passed. Ten unit tests include host settings delivered before subscription, subscriber cleanup and FPS validation. The existing bundle size warning remains. |
+| Native import and relative assets | Imported the production HTML into Wallpaper Engine 2.8.52 on Windows. Its copy of the HTML, CSS and JS matched the build by hash. The imported scene showed all four rooms, three agents and changing mock states. |
+| Native resolutions and GPU | The 1149×994 editor preview and named 1280×720 and 1600×900 test windows rendered on an NVIDIA RTX 3070 Ti using ANGLE/D3D11. A temporary probe counted roughly 20 WebGL color clears per second at the editor's 60 FPS host setting and roughly 15 per second at the pop-outs' 15 FPS host setting. These are short render counts rather than GPU utilization or long-running metrics. The test windows ran successfully one at a time across two 2560×1440 displays. |
+| Native pause and resume | In the 1600×900 pop-out, the on-screen Pause held the scene and mock activity with zero WebGL color clears per second. Resume restored roughly 15 clears per second. The engine-wide pause command produced no observable callback or freeze in the pop-out. The desktop application-rule path remains unverified. |
+| Browser callbacks and responsive layout | Windows Chrome with SwiftShader, using the production output over loopback. Calling the documented host callbacks produced 28 WebGL color clears in 1.5 seconds at the 20 FPS cap, 12 at 8 FPS and zero during host pause. Host resume respected a manual pause. Four viewport sizes passed without clipped labels or horizontal overflow (1024×768, 1920×1080, 2560×1080 and 2560×1440). Requests stayed local. |
+| Simultaneous displays | Opening two native test windows left one black. The same build rendered on each display in isolation. Native desktop per-monitor, duplicate and span modes still need validation. The temporary probe was removed from the imported project. |
+| Backend | `docker compose config --quiet` passed. Docker Desktop's Linux engine pipe was unavailable, so the existing Compose and PostgreSQL integration suite could not be rerun. The backend, Alembic migrations, Compose and backend tests match the Phase 3 baseline. The last verified backend run is recorded under Phase 2 below. |
+
+Next action is to retest desktop per-display and duplicate/span behavior plus OS-driven pause/resume with a known restoration profile. Then record the remaining host results and advance to Phase 5.
+
 ## Phase 3 — Character states and animations
 
 Completed and verified on Windows on `phase3/character-animation`. Implementation commit `325a1fa16c22b711c138d88438c24c285450582f`.
@@ -13,7 +29,7 @@ Idle, working, completed and failed use distinct poses and glyphs. Completion an
 | Chrome WebGL2 on Windows with SwiftShader | Verified distinct moving frames, completion and failure glyphs, an unchanged paused frame, reduced motion, hidden-page timer cleanup, local asset requests, and 1440×900 plus 390×844 layouts. Observed 28 frame clears over 1.44 s while active and zero over 0.70 s while paused. |
 | Backend compatibility | Git comparison with the Phase 2 base shows the API, DB migrations, backend tests and Compose files are unchanged. Phase 1's 22-test run is recorded below. |
 
-**Next** is Phase 4 Wallpaper Engine compatibility. The browser result uses software WebGL. Actual hardware performance, app import, placement, pause behavior, and multi-display operation still need Windows host verification.
+The Phase 3 browser result used software WebGL. See Phase 4 above for native host results.
 
 
 
