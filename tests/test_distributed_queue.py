@@ -1,0 +1,150 @@
+import json
+from concurrent.futures import ThreadPoolExecutor
+from datetime import timedelta
+from uuid import UUID, uuid4
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import func, select
+
+from app.models import Run, WorkerProject
+from app.queue import PostgresQueue
+from app.recover_workers import prepare_restored_database
+from app.worker_gateway import app, get_db
+from app.worker_registry import enroll, issue, revoke
+
+BASE = "/worker/v2"
+LOCAL = {"host": "127.0.0.1:8000"}
+
+
+@pytest.fixture
+def gateway(database):
+    def test_db():
+        with database[0]() as session:
+            yield session
+
+    app.dependency_overrides[get_db] = test_db
+    try:
+        with TestClient(app) as client:
+            yield client
+    finally:
+        app.dependency_overrides.pop(get_db, None)
+
+
+def project(client, name):
+    return client.post("/projects", json={"name": name}).json()["id"]
+
+
+def enqueue(client, project_id, capability="mock"):
+    result = client.post(
+        f"/projects/{project_id}/tasks", json={"title": "pilot", "required_capability": capability, "payload": {}},
+    )
+    assert result.status_code == 201
+    return result.json()["id"]
+
+
+def node(sessions, project_id):
+    with sessions.begin() as session:
+        worker = enroll(session, "mock worker")
+        credential_id, token = issue(session, worker.id, timedelta(hours=1))
+        session.add(WorkerProject(node_id=worker.id, project_id=UUID(project_id)))
+    return credential_id, {"Authorization": f"Bearer {token}"}
+
+
+def claim_request():
+    return {"instance_id": str(uuid4()), "request_id": str(uuid4())}
+
+
+def run_request(claim, request):
+    return {key: claim[key] for key in ("task_id", "lease_token")} | {"instance_id": request["instance_id"]}
+
+
+def test_two_nodes_claim_idempotently_and_respect_project_and_ownership(client, gateway, database):
+    sessions = database[0]
+    isolated = project(client, "Another project")
+    pilot = project(client, "Allowed project")
+    _, other_node = node(sessions, isolated)
+    _, first_node = node(sessions, pilot)
+    _, second_node = node(sessions, pilot)
+    pending = [enqueue(client, pilot), enqueue(client, pilot)]
+    local = enqueue(client, pilot, None)
+    assert str(PostgresQueue(sessions).claim("legacy").task_id) == local
+    assert client.get(f"/tasks/{pending[0]}/routing").json()["waiting_reason"] == "eligible_workers_offline"
+    assert gateway.post(BASE + "/claim", json=claim_request(), headers=other_node).status_code == 204
+    assert gateway.post(BASE + "/presence", headers=first_node).status_code == 204
+    assert client.get(f"/tasks/{pending[0]}/routing").json()["waiting_reason"] == "awaiting_claim"
+
+    requests = [claim_request(), claim_request()]
+    identities = [first_node, second_node]
+
+    def claim(index):
+        return gateway.post(BASE + "/claim", json=requests[index], headers=identities[index]).json()
+
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        claims = list(executor.map(claim, (0, 1)))
+    assert {item["task_id"] for item in claims} == set(pending)
+    assert claim(0) == claims[0]
+    assert gateway.post(BASE + "/claim", json=claim_request(), headers=first_node).status_code == 204
+
+    first = claims[0]
+    run_path = BASE + f"/runs/{first['run_id']}"
+    body = run_request(first, requests[0])
+    assert gateway.post(run_path + "/heartbeat", json=body, headers=second_node).status_code == 409
+    assert gateway.post(run_path + "/heartbeat", json=body | {"instance_id": str(uuid4())},
+                        headers=first_node).status_code == 409
+    assert gateway.post(run_path + "/heartbeat", json=body, headers=first_node).status_code == 200
+    for _ in range(2):
+        assert gateway.post(run_path + "/finish", json=body | {"result": {}}, headers=first_node).status_code == 204
+    assert [e["status"] for e in client.get(f"/tasks/{first['task_id']}/events").json()] == [
+        "queued", "running", "completed",
+    ]
+    assert client.get("/workers/overview").json()["nodes"]
+
+
+def test_expiry_requeues_distributed_work_and_never_falls_back_to_legacy(client, gateway, database):
+    sessions = database[0]
+    pilot = project(client, "Recovery project")
+    first_credential, first_node = node(sessions, pilot)
+    _, second_node = node(sessions, pilot)
+    task_id = enqueue(client, pilot)
+    first_request = claim_request()
+    first = gateway.post(BASE + "/claim", json=first_request, headers=first_node).json()
+    old_path = BASE + f"/runs/{first['run_id']}"
+    old_body = run_request(first, first_request)
+    with sessions.begin() as session:
+        session.get(Run, UUID(first["run_id"])).lease_expires_at = session.scalar(select(func.clock_timestamp()))
+    assert PostgresQueue(sessions).claim("legacy") is None
+    assert client.get(f"/tasks/{task_id}").json()["status"] == "queued"
+    assert gateway.post(old_path + "/heartbeat", json=old_body, headers=first_node).json()["detail"] == "lease_expired"
+    with sessions.begin() as session:
+        revoke(session, first_credential)
+    assert gateway.post(old_path + "/finish", json=old_body | {"result": {}}, headers=first_node).status_code == 401
+    second_request = claim_request()
+    second = gateway.post(BASE + "/claim", json=second_request, headers=second_node).json()
+    assert second["task_id"] == task_id and second["run_id"] != first["run_id"]
+    assert client.post(f"/tasks/{task_id}/cancel").status_code == 200
+    response = gateway.post(BASE + f"/runs/{second['run_id']}/status",
+                            json=run_request(second, second_request), headers=second_node)
+    assert response.json() == {"cancelled": True}
+
+
+def test_restore_fences_credentials_and_runs_and_resets_scene_cursor(client, gateway, database, monkeypatch):
+    sessions = database[0]
+    pilot = project(client, "Restore project")
+    _, owner = node(sessions, pilot)
+    monkeypatch.setenv("SCENE_PROJECTS", json.dumps([{"project_id": pilot, "label": "QA", "room_id": "control"}]))
+    task_id = enqueue(client, pilot)
+    request = claim_request()
+    first = gateway.post(BASE + "/claim", json=request, headers=owner).json()
+    before = client.get("/scene/snapshot", headers=LOCAL).json()["cursor"]
+
+    with sessions.begin() as session:
+        assert prepare_restored_database(session) == {"revoked_credentials": 1, "abandoned_runs": 1}
+    stale = client.get("/scene/events", params={"after": before}, headers=LOCAL)
+    assert stale.status_code == 409
+    assert gateway.post(BASE + f"/runs/{first['run_id']}/finish",
+                        json=run_request(first, request) | {"result": {}}, headers=owner).status_code == 401
+    snapshot = client.get("/scene/snapshot", headers=LOCAL).json()
+    assert snapshot["cursor"] != before and snapshot["agents"][0]["status"] == "queued"
+    assert client.get(f"/tasks/{task_id}/runs").json()[0]["status"] == "failed"
+    assert client.get("/workers/overview").json()["recovered_attempts"] == 1

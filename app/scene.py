@@ -9,7 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, TypeAdapte
 from sqlalchemy import case, func, select, true
 from sqlalchemy.orm import Session
 
-from app.models import Project, Run, Status, Task
+from app.models import Project, Run, SceneEventClock, Status, Task
 from app.scene_events import cursor_for, latest_scene_event
 
 Room = Literal["control", "workspace", "server", "lounge"]
@@ -61,8 +61,8 @@ def configured_scene_projects() -> tuple[SceneProject, ...]:
     return parse_scene_projects(os.environ.get("SCENE_PROJECTS", "[]"))
 
 
-def scene_scope(configured: tuple[SceneProject, ...]) -> str:
-    return sha256(_projects_type.dump_json(list(configured))).hexdigest()[:32]
+def scene_scope(configured: tuple[SceneProject, ...], epoch: UUID) -> str:
+    return sha256(epoch.bytes + _projects_type.dump_json(list(configured))).hexdigest()[:32]
 
 
 def read_scene(db: Session, configured: tuple[SceneProject, ...]) -> SceneState:
@@ -70,6 +70,7 @@ def read_scene(db: Session, configured: tuple[SceneProject, ...]) -> SceneState:
     tick = select(
         func.statement_timestamp().label("observed_at"),
         latest_scene_event(project_ids).label("event_id"),
+        select(SceneEventClock.cursor_epoch).scalar_subquery().label("cursor_epoch"),
     ).subquery()
     projects = (
         select(Project.id, Project.created_at)
@@ -96,7 +97,8 @@ def read_scene(db: Session, configured: tuple[SceneProject, ...]) -> SceneState:
     )
     query = (
         select(
-            tick.c.observed_at, tick.c.event_id, projects.c.id.label("project_id"), projects.c.created_at,
+            tick.c.observed_at, tick.c.event_id, tick.c.cursor_epoch, projects.c.id.label("project_id"),
+            projects.c.created_at,
             activity.c.id.label("task_id"), activity.c.status, activity.c.updated_at,
             attempt.c.id.label("run_id"),
         )
@@ -124,5 +126,6 @@ def read_scene(db: Session, configured: tuple[SceneProject, ...]) -> SceneState:
             updatedAt=row.updated_at or row.created_at,
         ))
     return SceneState(
-        observedAt=rows[0].observed_at, cursor=cursor_for(scene_scope(configured), rows[0].event_id), agents=slots,
+        observedAt=rows[0].observed_at, agents=slots,
+        cursor=cursor_for(scene_scope(configured, rows[0].cursor_epoch), rows[0].event_id),
     )

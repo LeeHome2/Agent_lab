@@ -2,6 +2,8 @@ import logging
 import os
 import signal
 import socket
+from pathlib import Path
+from random import uniform
 from threading import Event
 from time import monotonic, sleep
 
@@ -57,14 +59,18 @@ def process_next(queue: WorkerQueue, worker_id: str) -> bool:
     return True
 
 
-def run_worker(queue: WorkerQueue, worker_id: str, stop: Event) -> None:
+def run_worker(queue: WorkerQueue, worker_id: str, stop: Event, *, distributed: bool = False) -> None:
+    retry_delay = 1
     while not stop.is_set():
         try:
-            if not process_next(queue, worker_id):
-                stop.wait(0.25)
+            worked = process_next(queue, worker_id)
+            retry_delay = 1
+            if not worked:
+                stop.wait(uniform(2, 3) if distributed else 0.25)
         except QueueUnavailable as exc:
             logger.warning("%s", exc)
-            stop.wait(1)
+            stop.wait(retry_delay * uniform(0.8, 1.2) if distributed else 1)
+            retry_delay = min(25, retry_delay * 2)
 
 
 def configured_queue() -> WorkerQueue:
@@ -73,12 +79,17 @@ def configured_queue() -> WorkerQueue:
         from app.http_queue import HttpWorkerQueue
 
         return HttpWorkerQueue(os.environ["WORKER_API_URL"], os.environ["WORKER_API_TOKEN"])
+    if backend == "distributed":
+        from app.distributed_http import DistributedHttpQueue
+
+        return DistributedHttpQueue(os.environ["WORKER_GATEWAY_URL"], Path(os.environ["WORKER_CREDENTIAL_FILE"]),
+                                    Path(os.environ["WORKER_CA_FILE"]))
     if backend == "postgres":
         from app.db import get_sessions
         from app.queue import PostgresQueue
 
         return PostgresQueue(get_sessions())
-    raise ValueError("WORKER_QUEUE_BACKEND must be postgres or http")
+    raise ValueError("WORKER_QUEUE_BACKEND must be postgres, http or distributed")
 
 
 def main() -> None:
@@ -92,7 +103,8 @@ def main() -> None:
     signal.signal(signal.SIGTERM, request_stop)
     worker_id = f"{socket.gethostname()}:{os.getpid()}"
     logger.info("Worker %s started", worker_id)
-    run_worker(configured_queue(), worker_id, stop)
+    run_worker(configured_queue(), worker_id, stop,
+               distributed=os.getenv("WORKER_QUEUE_BACKEND") == "distributed")
 
 
 if __name__ == "__main__":

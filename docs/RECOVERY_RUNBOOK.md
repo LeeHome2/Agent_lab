@@ -38,6 +38,29 @@ covers the database round-trip and cannot predict the cloud recovery time.
 [PostgreSQL pg_dump](https://www.postgresql.org/docs/16/app-pgdump.html) ·
 [PostgreSQL pg_restore](https://www.postgresql.org/docs/16/app-pgrestore.html)
 
+## Fence a restored Phase 6 database
+
+With the restored database isolated and all Workers stopped, point the
+operator process at that target and run the command below. Use the target
+database name as confirmation. It revokes copied node credentials,
+abandons active runs, and creates a fresh replay epoch in one transaction.
+
+```text
+python -m app.worker_admin prepare-restored-db --confirm-database restore_probe
+```
+
+Reissue one canary credential after reconciling node permissions and
+revocations with the approved record. If the deployment also uses the
+legacy shared Worker token, rotate it in its secret source. Start the
+canary after verifying the fresh snapshot and the expected queue state.
+
+In the Phase 6C local drill the custom archive checksum matched, an active
+attempt survived into a network-isolated PostgreSQL 16 restore, and the
+recovery command revoked the copied credentials and requeued the task.
+The old credential received HTTP 401. A fresh credential still received
+HTTP 409 when submitting the restored attempt's result. The previous
+scene cursor also received HTTP 409 and required a fresh snapshot.
+
 ## Cloud pilot recovery
 
 1. Disable claims and prevent the old service revision and database from

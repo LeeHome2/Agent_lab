@@ -40,10 +40,10 @@ class PostgresQueue:
 
     def claim(self, worker_id: str, *, renewable: bool = True) -> Claim | None:
         with self.sessions.begin() as session:
-            self._recover_expired_run(session)
+            self.recover_expired_run(session)
             task = session.scalar(
                 select(Task)
-                .where(Task.status == Status.QUEUED)
+                .where(Task.status == Status.QUEUED, Task.required_capability.is_(None))
                 .order_by(Task.created_at, Task.id)
                 .with_for_update(skip_locked=True)
                 .limit(1)
@@ -51,23 +51,11 @@ class PostgresQueue:
             if task is None:
                 return None
 
-            last_attempt = session.scalar(
-                select(func.max(Run.attempt)).where(Run.task_id == task.id)
-            )
-            run = Run(
-                task_id=task.id,
-                attempt=(last_attempt or 0) + 1,
-                worker_id=worker_id,
-                status=Status.RUNNING,
-                started_at=session.scalar(select(func.clock_timestamp())),
-                lease_token=uuid4() if renewable else None,
-            )
-            session.add(run)
-            session.flush()
-            session.add(transition(task, Status.RUNNING, run_id=run.id, at=run.started_at))
+            run = start_run(session, task, worker_id, renewable=renewable)
             return Claim(task.id, run.id, task.payload, run.lease_token)
 
-    def _recover_expired_run(self, session: Session) -> None:
+    @staticmethod
+    def recover_expired_run(session: Session) -> bool:
         now = session.scalar(select(func.clock_timestamp()))
         deadline = func.coalesce(Run.lease_expires_at, Run.started_at + LEASE_DURATION)
         candidate = session.execute(
@@ -79,31 +67,27 @@ class PostgresQueue:
             .limit(1)
         ).first()
         if candidate is None:
-            return
+            return False
 
         task, run_id = candidate
         run = session.get(Run, run_id)
         # Read the run again after acquiring the task lock to avoid a stale join result.
         if run.status != Status.RUNNING or lease_deadline(run) > now:
-            return
-
-        run.status = Status.FAILED
-        run.finished_at = now
-        run.error = LEASE_EXPIRED_ERROR
-        session.add(transition(task, Status.FAILED, run_id=run.id, at=now))
-        if run.attempt < MAX_ATTEMPTS:
-            session.add(transition(task, Status.QUEUED, at=now))
+            return False
+        abandon_run(session, task, run, now)
+        return True
 
     @staticmethod
-    def _lock_claim(session: Session, claim: Claim) -> tuple[Task, Run]:
+    def lock_claim(session: Session, claim: Claim) -> tuple[Task, Run]:
         task = session.get(Task, claim.task_id, with_for_update=True)
         run = session.get(Run, claim.run_id)
-        if task is None or run is None or run.task_id != task.id or run.lease_token != claim.lease_token:
+        if (task is None or run is None or run.task_id != task.id or run.lease_token != claim.lease_token
+                or (run.node_id, run.instance_id) != (claim.node_id, claim.instance_id)):
             raise ValueError("Claim does not match a task, run and lease owner.")
         return task, run
 
     @staticmethod
-    def _require_active_lease(task: Task, run: Run, now: datetime) -> None:
+    def require_active_lease(task: Task, run: Run, now: datetime) -> None:
         if run.status == Status.CANCELLED:
             raise RunCancelled("Worker execution was cancelled")
         if lease_was_lost(run) or (
@@ -118,9 +102,9 @@ class PostgresQueue:
             raise ValueError("Claim does not have a renewable lease.")
         try:
             with self.sessions.begin() as session:
-                task, run = self._lock_claim(session, claim)
+                task, run = self.lock_claim(session, claim)
                 now = session.scalar(select(func.clock_timestamp()))
-                self._require_active_lease(task, run, now)
+                self.require_active_lease(task, run, now)
                 run.lease_expires_at = now + LEASE_DURATION
                 return run.lease_expires_at
         except OperationalError as exc:
@@ -129,7 +113,7 @@ class PostgresQueue:
     def is_cancelled(self, claim: Claim) -> bool:
         with self.sessions() as session:
             status = session.scalar(
-                select(Run.status).where(Run.id == claim.run_id, Run.task_id == claim.task_id)
+                select(Run.status).where(Run.id == claim.run_id, Run.task_id == claim.task_id, Run.node_id.is_(None))
             )
         if status is None:
             raise ValueError("Claim does not match a task and run.")
@@ -138,20 +122,46 @@ class PostgresQueue:
     def finish(
         self, claim: Claim, *, result: dict | None = None, error: str | None = None
     ) -> None:
-        if (result is None) == (error is None):
-            raise ValueError("Provide exactly one of result or error.")
-        target = Status.FAILED if error is not None else Status.COMPLETED
-
         with self.sessions.begin() as session:
-            task, run = self._lock_claim(session, claim)
-            if run.status == target and run.result == result and run.error == error and not lease_was_lost(run):
-                return
-            now = session.scalar(select(func.clock_timestamp()))
-            self._require_active_lease(task, run, now)
+            finish_run(session, claim, result=result, error=error)
 
-            event = transition(task, target, run_id=run.id, at=now)
-            run.status = target
-            run.finished_at = now
-            run.result = result
-            run.error = error
-            session.add(event)
+
+def start_run(
+    session: Session, task: Task, worker_id: str, *, renewable: bool,
+    node_id: UUID | None = None, instance_id: UUID | None = None, request_id: UUID | None = None,
+) -> Run:
+    last_attempt = session.scalar(select(func.max(Run.attempt)).where(Run.task_id == task.id))
+    run = Run(
+        task_id=task.id, attempt=(last_attempt or 0) + 1, worker_id=worker_id, status=Status.RUNNING,
+        started_at=session.scalar(select(func.clock_timestamp())), lease_token=uuid4() if renewable else None,
+        node_id=node_id, instance_id=instance_id, claim_request_id=request_id,
+    )
+    session.add(run)
+    session.flush()
+    session.add(transition(task, Status.RUNNING, run_id=run.id, at=run.started_at))
+    return run
+
+
+def finish_run(session: Session, claim: Claim, *, result: dict | None, error: str | None) -> None:
+    if (result is None) == (error is None):
+        raise ValueError("Provide exactly one of result or error.")
+    target = Status.FAILED if error is not None else Status.COMPLETED
+    task, run = PostgresQueue.lock_claim(session, claim)
+    if run.status == target and run.result == result and run.error == error and not lease_was_lost(run):
+        return
+    now = session.scalar(select(func.clock_timestamp()))
+    PostgresQueue.require_active_lease(task, run, now)
+    run.status = target
+    run.finished_at = now
+    run.result = result
+    run.error = error
+    session.add(transition(task, target, run_id=run.id, at=now))
+
+
+def abandon_run(session: Session, task: Task, run: Run, now: datetime) -> None:
+    run.status = Status.FAILED
+    run.finished_at = now
+    run.error = LEASE_EXPIRED_ERROR
+    session.add(transition(task, Status.FAILED, run_id=run.id, at=now))
+    if run.attempt < MAX_ATTEMPTS:
+        session.add(transition(task, Status.QUEUED, at=now))

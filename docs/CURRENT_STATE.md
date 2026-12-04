@@ -1,6 +1,6 @@
 # Current state — 2026-12-04
 
-## Phase 6 — distributed Worker design
+## Phase 6 — distributed Worker local pilot
 
 The [implementation plan](DISTRIBUTED_WORKER_PLAN.md) and
 [ADR 008](decisions/008-distributed-worker-boundary.md) specify node identity,
@@ -20,16 +20,35 @@ The existing Compose profile and Worker execution path remain compatible.
   a different node's credential, revoked credentials and a disabled node.
   Valid credentials stayed scoped to the gateway. The integration test
   also covered credential expiry and bounded rotation overlap.
-- Phase 6A admits and identifies nodes. Distributed task execution begins in
-  6B with presence, capability routing, idempotent claims and run ownership.
+- Phase 6A admits and identifies nodes. Distributed work uses the separate
+  6B claim and ownership protocol.
 
 The [recovery runbook](RECOVERY_RUNBOOK.md) records a local PostgreSQL 16
 dump and restore from Phase 5 QA data. The archive checksum, revision, data
 counts, ordered event fingerprint, and restored event trigger passed.
 Compose configuration, API health, `alembic check`, and all 30
 PostgreSQL integration tests passed again on the Phase 5 baseline.
-Cloud resources, identity setup, spending and recovery targets remain
-pending pilot approval.
+### 6B and 6C — local execution and recovery
+
+- Two Windows Mock Workers connected over verified localhost TLS. One
+  completed a Task and one failed as requested. Each produced exactly one
+  Run and the expected lifecycle Events. The legacy Worker could not claim
+  the distributed Tasks while both assigned Workers were offline.
+- The final isolated Compose build and 0009 to 0010 upgrade passed
+  `alembic check` and all 34 PostgreSQL tests. Wallpaper type checking and
+  all 19 unit tests passed. The public legacy status contract stays intact.
+- The 6C restore used a network-isolated PostgreSQL 16 database. The command
+  verified the target, revoked copied Worker credentials, fenced a restored
+  active Run and requeued its Task. The copied credential, stale lease under
+  a fresh credential and old scene cursor were rejected. See
+  [recovery runbook](RECOVERY_RUNBOOK.md).
+- The [local Worker gateway](WORKER_GATEWAY.md) and its companion management
+  endpoints report heartbeat age, queue wait, and recoveries. Versioned
+  lifecycle events remain available after cutover.
+
+Step 6D requires approval of the billing project, region, external identity
+provider and monthly spend ceiling. Cloud networking, IAM, billing and
+Cloud SQL recovery remain pilot verification items.
 
 ## Phase 5 / W5 — Core state, event replay and renewable leases
 

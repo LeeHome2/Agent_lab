@@ -22,6 +22,8 @@ class Claim:
     run_id: UUID
     payload: dict
     lease_token: UUID | None = field(default=None, repr=False)
+    node_id: UUID | None = None
+    instance_id: UUID | None = None
 
 
 class WorkerQueue(Protocol):

@@ -44,3 +44,18 @@ class FinishRequest(BaseModel):
         if (self.result is None) == (self.error is None):
             raise ValueError("Provide exactly one of result or error.")
         return self
+
+
+class DistributedClaimRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    instance_id: UUID
+    request_id: UUID
+
+
+class DistributedRunRequest(HeartbeatRequest):
+    instance_id: UUID
+
+
+class DistributedFinishRequest(FinishRequest, DistributedRunRequest):
+    lease_token: UUID

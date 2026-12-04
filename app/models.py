@@ -38,6 +38,7 @@ class Task(Base):
             "status IN ('queued', 'running', 'completed', 'failed', 'cancelled')",
             name="task_status",
         ),
+        CheckConstraint("required_capability IN ('mock')", name="task_worker_capability"),
         Index("ix_tasks_queue", "status", "created_at", "id"),
         Index("ix_tasks_project_created", "project_id", "created_at", "id"),
     )
@@ -46,6 +47,7 @@ class Task(Base):
     project_id: Mapped[UUID] = mapped_column(ForeignKey("projects.id"), index=True)
     title: Mapped[str] = mapped_column(String(200))
     payload: Mapped[dict] = mapped_column(JSONB)
+    required_capability: Mapped[str | None] = mapped_column(String(16))
     status: Mapped[str] = mapped_column(String(10), default=Status.QUEUED)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
@@ -58,6 +60,14 @@ class Run(Base):
         CheckConstraint("attempt > 0", name="run_positive_attempt"),
         UniqueConstraint("task_id", "attempt", name="run_task_attempt"),
         UniqueConstraint("task_id", "id", name="run_task_id"),
+        UniqueConstraint("node_id", "claim_request_id", name="run_worker_request"),
+        CheckConstraint(
+            "(node_id IS NULL AND instance_id IS NULL AND claim_request_id IS NULL) OR "
+            "(node_id IS NOT NULL AND instance_id IS NOT NULL AND claim_request_id IS NOT NULL AND lease_token IS NOT NULL)",
+            name="run_worker_owner",
+        ),
+        Index("ix_runs_worker_active", "node_id", unique=True,
+              postgresql_where=text("node_id IS NOT NULL AND status = 'running'")),
         Index("ix_runs_active_started_at", "started_at", "id", postgresql_where=text("status = 'running'")),
     )
 
@@ -65,6 +75,9 @@ class Run(Base):
     task_id: Mapped[UUID] = mapped_column(ForeignKey("tasks.id"))
     attempt: Mapped[int] = mapped_column(Integer)
     worker_id: Mapped[str] = mapped_column(String(160))
+    node_id: Mapped[UUID | None] = mapped_column(ForeignKey("worker_nodes.id", name="run_worker_node"))
+    instance_id: Mapped[UUID | None]
+    claim_request_id: Mapped[UUID | None]
     status: Mapped[str] = mapped_column(String(10), default=Status.RUNNING)
     started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     lease_token: Mapped[UUID | None]
@@ -81,6 +94,14 @@ class WorkerNode(Base):
     label: Mapped[str] = mapped_column(String(80))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     disabled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class WorkerProject(Base):
+    __tablename__ = "worker_projects"
+
+    node_id: Mapped[UUID] = mapped_column(ForeignKey("worker_nodes.id"), primary_key=True)
+    project_id: Mapped[UUID] = mapped_column(ForeignKey("projects.id"), primary_key=True, index=True)
 
 
 class WorkerCredential(Base):
@@ -102,6 +123,7 @@ class SceneEventClock(Base):
 
     singleton: Mapped[bool] = mapped_column(Boolean, primary_key=True)
     position: Mapped[int] = mapped_column(BigInteger)
+    cursor_epoch: Mapped[UUID] = mapped_column(server_default=func.gen_random_uuid())
 
 
 class Event(Base):

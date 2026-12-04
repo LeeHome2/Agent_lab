@@ -11,8 +11,9 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.db import get_sessions
+from app.distributed_queue import operational_status, routing_status
 from app.exports import stream_task_csv
-from app.models import Event, Project, Run, Status, Task
+from app.models import Event, Project, Run, SceneEventClock, Status, Task
 from app.queue import MAX_ATTEMPTS, transition
 from app.scene import SceneProject, SceneState, configured_scene_projects, read_scene, scene_scope
 from app.scene_events import SceneReplay, SnapshotRequired, read_replay
@@ -88,7 +89,8 @@ def get_scene_events(
     db: Database, projects: SceneProjects, after: Annotated[str, Query(max_length=65)], limit: PageLimit = 50,
 ):
     try:
-        return read_replay(db, scene_scope(projects), [item.project_id for item in projects], after, limit)
+        epoch = db.scalar(select(SceneEventClock.cursor_epoch))
+        return read_replay(db, scene_scope(projects, epoch), [item.project_id for item in projects], after, limit)
     except SnapshotRequired as exc:
         raise HTTPException(status_code=409, detail="scene_snapshot_required") from exc
     except SQLAlchemyError as exc:
@@ -134,11 +136,25 @@ def create_task(project_id: UUID, body: TaskIn, db: Database):
             project_id=project_id,
             title=body.title,
             payload=body.payload.model_dump(exclude_unset=True),
+            required_capability=body.required_capability,
         )
         db.add(task)
         db.flush()
         db.add(transition(task, Status.QUEUED))
     return task
+
+
+@app.get("/tasks/{task_id}/routing")
+def task_routing(task_id: UUID, db: Database):
+    task = db.get(Task, task_id)
+    if task is None:
+        raise HTTPException(status_code=404, detail="Task not found")
+    return routing_status(db, task)
+
+
+@app.get("/workers/overview")
+def worker_overview(db: Database):
+    return operational_status(db)
 
 
 def task_list_query(project_id: UUID, status: Status | None, q: str | None):
