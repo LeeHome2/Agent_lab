@@ -1,5 +1,20 @@
 # Current state — 2026-12-04
 
+## Phase 6 — distributed Worker design
+
+The [implementation plan](DISTRIBUTED_WORKER_PLAN.md) and
+[ADR 008](decisions/008-distributed-worker-boundary.md) specify node identity,
+authenticated TLS, offline routing and the cloud approval gate. The first
+implementation increment is the local Worker-only API and two Mock nodes.
+
+The [recovery runbook](RECOVERY_RUNBOOK.md) records a local PostgreSQL 16
+dump and restore from Phase 5 QA data. The archive checksum, revision, data
+counts, ordered event fingerprint, and restored event trigger passed.
+Compose configuration, API health, `alembic check`, and all 30
+PostgreSQL integration tests passed again on the Phase 5 baseline.
+Cloud resources, identity setup, spending and recovery targets remain
+pending pilot approval.
+
 ## Phase 5 / W5 — Core state, event replay and renewable leases
 
 Phase 5 local gates verified on `phase5/core-scene-rest`. Both wallpaper packages can opt in
@@ -55,7 +70,7 @@ Completed on the Windows desktop on `phase4/wallpaper-engine`. [ADR 004](decisio
 - The earlier one-black-window result was observed in the simultaneous pop-out test. The desktop run checked active renderers, layout mode and playback behavior through the host UI and temporary loopback instrumentation. It did not diagnose the pop-out behavior or profile resource use across other hardware or mixed HDR configurations.
 - Restored the original desktop profile after testing. The imported HTML was restored and verified against the production build by hash. Re-ran type checking, all 10 unit tests, the production build and Compose configuration. Docker Desktop's Linux engine was unavailable for a fresh integration test run.
 
-**Next** is Phase 6 planning for authenticated workers and operational controls. A supervised heartbeat loop for blocking executors is required before connecting real long-running workers.
+**Next** is the local Phase 6 Worker-only API and node credential lifecycle. A supervised heartbeat loop for blocking executors is required before connecting real long-running workers.
 
 ## Phase 3 — Character states and animations
 

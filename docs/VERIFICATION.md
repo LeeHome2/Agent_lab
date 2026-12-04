@@ -34,6 +34,14 @@ Check migrate exited 0, DB/API healthy, worker running, /console/ and queued→r
   real Mock state changes, stale/disconnected display, and recovery after
   the API becomes reachable. Keep split-monitor resource checks separate.
 
+## Phase 6 gates
+
+Use the [distributed Worker plan](DISTRIBUTED_WORKER_PLAN.md) for local TLS,
+per-node authentication, route isolation, capability eligibility, offline
+queueing and recovery. Use the [recovery runbook](RECOVERY_RUNBOOK.md) for
+the restore drill. GCP IAM, private networking, billing and Cloud SQL
+recovery require a separately approved pilot.
+
 ## Later gates
 Before running real providers, verify identity, authorization and approvals.
 A blocking executor must supervise heartbeats independently. Real task
