@@ -4,8 +4,24 @@
 
 The [implementation plan](DISTRIBUTED_WORKER_PLAN.md) and
 [ADR 008](decisions/008-distributed-worker-boundary.md) specify node identity,
-authenticated TLS, offline routing and the cloud approval gate. The first
-implementation increment is the local Worker-only API and two Mock nodes.
+authenticated TLS, offline routing and the cloud approval gate.
+
+### 6A — local Worker gateway
+
+The opt-in [Worker gateway](WORKER_GATEWAY.md) has a loopback HTTPS endpoint,
+Worker-only ASGI app, node credential lifecycle, and a Windows identity probe.
+Migration 0009 adds two registry tables without changing Task, Run or Event.
+The existing Compose profile and Worker execution path remain compatible.
+
+- In an isolated Compose project, upgraded from 0008 to 0009. Compose config,
+  `alembic check` and all 31 PostgreSQL integration tests passed.
+- Verified two independent Windows Python 3.12 processes against the running
+  TLS gateway. The tests rejected an untrusted hostname, absent credentials,
+  a different node's credential, revoked credentials and a disabled node.
+  Valid credentials stayed scoped to the gateway. The integration test
+  also covered credential expiry and bounded rotation overlap.
+- Phase 6A admits and identifies nodes. Distributed task execution begins in
+  6B with presence, capability routing, idempotent claims and run ownership.
 
 The [recovery runbook](RECOVERY_RUNBOOK.md) records a local PostgreSQL 16
 dump and restore from Phase 5 QA data. The archive checksum, revision, data

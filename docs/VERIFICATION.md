@@ -36,7 +36,8 @@ Check migrate exited 0, DB/API healthy, worker running, /console/ and queued→r
 
 ## Phase 6 gates
 
-Use the [distributed Worker plan](DISTRIBUTED_WORKER_PLAN.md) for local TLS,
+Use the [local gateway guide](WORKER_GATEWAY.md) for the 6A Windows TLS
+probe and the [distributed Worker plan](DISTRIBUTED_WORKER_PLAN.md) for
 per-node authentication, route isolation, capability eligibility, offline
 queueing and recovery. Use the [recovery runbook](RECOVERY_RUNBOOK.md) for
 the restore drill. GCP IAM, private networking, billing and Cloud SQL

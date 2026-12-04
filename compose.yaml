@@ -61,5 +61,30 @@ services:
     stop_grace_period: 10s
     restart: unless-stopped
 
+  worker-gateway:
+    <<: *app
+    profiles: ["worker-gateway"]
+    command:
+      - uvicorn
+      - app.worker_gateway:app
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8443"
+      - --ssl-keyfile
+      - /run/worker-tls/server.key
+      - --ssl-certfile
+      - /run/worker-tls/server.crt
+    depends_on: *app-dependencies
+    ports:
+      - "127.0.0.1:${WORKER_GATEWAY_PORT:-8443}:8443"
+    volumes:
+      - type: bind
+        source: ${WORKER_GATEWAY_TLS_DIR:-./.worker-gateway-tls}
+        target: /run/worker-tls
+        read_only: true
+        bind:
+          create_host_path: false
+
 volumes:
   pgdata:

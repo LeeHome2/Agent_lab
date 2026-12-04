@@ -73,7 +73,7 @@ apply migrations with a separate role.
 
 | Step | Scope | Acceptance |
 | --- | --- | --- |
-| 6A | Worker-only ASGI entry, node registry, credential lifecycle and TLS harness | Two Mock identities on one Windows host. Missing, expired, revoked and wrong-node credentials are denied. Routes are isolated. |
+| 6A | [Worker-only ASGI entry, node registry, credential lifecycle and TLS harness](WORKER_GATEWAY.md) | Verified with two Mock identity processes on Windows. Missing, expired, revoked and wrong-node credentials are denied. Routes are isolated. |
 | 6B | Presence, capability routing, claim idempotency and node ownership | Two concurrent Mock nodes. A lost claim response yields one attempt. Offline and mismatched tasks wait. Recovery requeues only within the attempt limit. |
 | 6C | Recoverability and operational metrics | Rehearse DB backup and restore, lease invalidation, revocation continuity and cursor reset. Track heartbeat age, wait time, claim conflicts and recovery without secrets. |
 | 6D | Approved cloud pilot | TLS, IAM and Windows token acquisition pass. No public DB interface. Restore to a fresh Cloud SQL instance and verify an operational budget before admitting Workers. |

@@ -1,6 +1,6 @@
 # 008 — Distributed Worker boundary
 
-Status is proposed for the Phase 6 pilot.
+The local Worker gateway and credential lifecycle are implemented in [Phase 6A](../WORKER_GATEWAY.md). The cloud pilot topology is proposed.
 
 ## Context
 

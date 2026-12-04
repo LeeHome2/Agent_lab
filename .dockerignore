@@ -1,6 +1,7 @@
 .git
 .venv
 .env
+.worker-gateway-tls
 **/__pycache__
 .pytest_cache
 wallpaper/node_modules
