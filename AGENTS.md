@@ -13,3 +13,6 @@ Read [current state](docs/CURRENT_STATE.md), [roadmap](docs/ROADMAP.md), and [ar
 - Run relevant tests and builds; distinguish tests actually executed from those not run. PostgreSQL tests use temporary schemas.
 - Update CURRENT_STATE.md after each milestone, including test commands/results, limitations and next step; record architecture changes in docs/decisions/.
 - Prefer small commits, do not overwrite unrelated local changes, and do not add dependencies without a reason.
+
+## Current visualization refinement
+Read [dual-monitor specification](docs/DUAL_MONITOR_WALLPAPER.md) and [Codex handoff](docs/CODEX_DUAL_MONITOR_HANDOFF.md). Preserve Phase 4; gallery-only work must not rewrite backend. Phase 5 live sync/security gates still apply.

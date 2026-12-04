@@ -1,0 +1,3 @@
+# ADR 005 — Separate static gallery and live operations wallpapers
+
+Decision (user-approved 2026-12-04): left primary is image-based project gallery authored offline in Blender; right secondary is existing state-driven lab. Independent Wallpaper Engine projects share presentation contracts, not a spanning canvas. Existing Phase 4 baseline retained. Gallery uses static HTML/CSS; optional discrete status overlays only. Actual shared live state waits for Phase 5. R3F remains right baseline until measured alternative wins. See ../DUAL_MONITOR_WALLPAPER.md and ../CODEX_DUAL_MONITOR_HANDOFF.md. No implementation or performance verification claimed.

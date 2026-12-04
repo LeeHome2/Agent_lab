@@ -18,3 +18,6 @@ This supersedes the earlier Data Science-first order. Each phase is a gated mile
 Phase 5 — Connect Agent Core and harden contracts. Start with the existing Compose and PostgreSQL integration baseline. Add a read-only REST adapter for the wallpaper and retain the mock source. Define versioned events, consistent snapshots and reconnect behavior before adding streaming. Verify heartbeats, lease renewal and rejection of late results before integrating long-running workers. The [current state](CURRENT_STATE.md) records the completed Windows desktop checks and the separate pop-out limitation.
 
 Read VERIFICATION.md before declaring completion. Update CURRENT_STATE.md and commit changes in small units.
+
+## Dual-monitor refinement (approved display split, implementation pending)
+Before or alongside Phase 5, implement W0–W4 from [Codex handoff](CODEX_DUAL_MONITOR_HANDOFF.md): independent static gallery left and existing live lab right. Gallery work is separable and does not block backend baseline repair. W5 joins Phase 5 for authoritative state. See [specification](DUAL_MONITOR_WALLPAPER.md) and [ADR 005](decisions/005-dual-monitor-gallery.md). No changes to other project milestones.
