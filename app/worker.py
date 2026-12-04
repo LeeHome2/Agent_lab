@@ -9,19 +9,32 @@ from app.worker_queue import Claim, LeaseExpired, QueueUnavailable, RunCancelled
 
 logger = logging.getLogger(__name__)
 CANCELLATION_POLL_SECONDS = 0.25
+HEARTBEAT_SECONDS = 10
+HEARTBEAT_RETRY_SECONDS = 1
 
 
 def wait_for_mock(queue: WorkerQueue, claim: Claim) -> None:
-    deadline = monotonic() + claim.payload.get("delay_ms", 0) / 1000
-    while (remaining := deadline - monotonic()) > 0:
-        sleep(min(remaining, CANCELLATION_POLL_SECONDS))
-        if remaining <= CANCELLATION_POLL_SECONDS:
-            return
-        try:
-            if queue.is_cancelled(claim):
-                raise RunCancelled("Worker execution was cancelled")
-        except QueueUnavailable:
-            logger.debug("Cancellation check unavailable for run %s", claim.run_id)
+    started = monotonic()
+    deadline = started + claim.payload.get("delay_ms", 0) / 1000
+    heartbeat_at = started + HEARTBEAT_SECONDS if claim.lease_token else float("inf")
+    while (now := monotonic()) < deadline:
+        if heartbeat_at <= now:
+            try:
+                queue.renew(claim)
+            except QueueUnavailable:
+                logger.debug("Heartbeat unavailable for run %s", claim.run_id)
+                heartbeat_at = monotonic() + HEARTBEAT_RETRY_SECONDS
+            else:
+                heartbeat_at = monotonic() + HEARTBEAT_SECONDS
+        else:
+            sleep(min(deadline - now, CANCELLATION_POLL_SECONDS, heartbeat_at - now))
+            if monotonic() >= deadline:
+                return
+            try:
+                if queue.is_cancelled(claim):
+                    raise RunCancelled("Worker execution was cancelled")
+            except QueueUnavailable:
+                logger.debug("Cancellation check unavailable for run %s", claim.run_id)
 
 
 def process_next(queue: WorkerQueue, worker_id: str) -> bool:

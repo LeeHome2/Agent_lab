@@ -67,6 +67,8 @@ class Run(Base):
     worker_id: Mapped[str] = mapped_column(String(160))
     status: Mapped[str] = mapped_column(String(10), default=Status.RUNNING)
     started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    lease_token: Mapped[UUID | None]
+    lease_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     result: Mapped[dict | None] = mapped_column(JSONB(none_as_null=True))
     error: Mapped[str | None] = mapped_column(Text)

@@ -1,16 +1,29 @@
 from datetime import datetime, timedelta, timezone
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from sqlalchemy import func, select
+from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.models import Event, Run, Status, Task
-from app.worker_queue import Claim, LeaseExpired, RunCancelled
+from app.worker_queue import Claim, LeaseExpired, QueueUnavailable, RunCancelled
 
 
 LEASE_DURATION = timedelta(seconds=30)
 MAX_ATTEMPTS = 3
 LEASE_EXPIRED_ERROR = "Worker execution lease expired"
+
+
+def lease_deadline(run: Run) -> datetime:
+    return run.lease_expires_at or run.started_at + LEASE_DURATION
+
+
+def lease_was_lost(run: Run) -> bool:
+    return (
+        run.error == LEASE_EXPIRED_ERROR
+        and run.finished_at is not None
+        and run.finished_at >= lease_deadline(run)
+    )
 
 
 def transition(
@@ -25,7 +38,7 @@ class PostgresQueue:
     def __init__(self, sessions: sessionmaker):
         self.sessions = sessions
 
-    def claim(self, worker_id: str) -> Claim | None:
+    def claim(self, worker_id: str, *, renewable: bool = True) -> Claim | None:
         with self.sessions.begin() as session:
             self._recover_expired_run(session)
             task = session.scalar(
@@ -47,20 +60,21 @@ class PostgresQueue:
                 worker_id=worker_id,
                 status=Status.RUNNING,
                 started_at=session.scalar(select(func.clock_timestamp())),
+                lease_token=uuid4() if renewable else None,
             )
             session.add(run)
             session.flush()
             session.add(transition(task, Status.RUNNING, run_id=run.id, at=run.started_at))
-            return Claim(task.id, run.id, task.payload)
+            return Claim(task.id, run.id, task.payload, run.lease_token)
 
     def _recover_expired_run(self, session: Session) -> None:
         now = session.scalar(select(func.clock_timestamp()))
-        cutoff = now - LEASE_DURATION
+        deadline = func.coalesce(Run.lease_expires_at, Run.started_at + LEASE_DURATION)
         candidate = session.execute(
             select(Task, Run.id)
             .join(Run, Run.task_id == Task.id)
-            .where(Task.status == Status.RUNNING, Run.status == Status.RUNNING, Run.started_at <= cutoff)
-            .order_by(Run.started_at, Run.id)
+            .where(Task.status == Status.RUNNING, Run.status == Status.RUNNING, deadline <= now)
+            .order_by(deadline, Run.id)
             .with_for_update(of=Task, skip_locked=True)
             .limit(1)
         ).first()
@@ -70,7 +84,7 @@ class PostgresQueue:
         task, run_id = candidate
         run = session.get(Run, run_id)
         # Read the run again after acquiring the task lock to avoid a stale join result.
-        if run.status != Status.RUNNING:
+        if run.status != Status.RUNNING or lease_deadline(run) > now:
             return
 
         run.status = Status.FAILED
@@ -79,6 +93,38 @@ class PostgresQueue:
         session.add(transition(task, Status.FAILED, run_id=run.id, at=now))
         if run.attempt < MAX_ATTEMPTS:
             session.add(transition(task, Status.QUEUED, at=now))
+
+    @staticmethod
+    def _lock_claim(session: Session, claim: Claim) -> tuple[Task, Run]:
+        task = session.get(Task, claim.task_id, with_for_update=True)
+        run = session.get(Run, claim.run_id)
+        if task is None or run is None or run.task_id != task.id or run.lease_token != claim.lease_token:
+            raise ValueError("Claim does not match a task, run and lease owner.")
+        return task, run
+
+    @staticmethod
+    def _require_active_lease(task: Task, run: Run, now: datetime) -> None:
+        if run.status == Status.CANCELLED:
+            raise RunCancelled("Worker execution was cancelled")
+        if lease_was_lost(run) or (
+            run.status == Status.RUNNING and lease_deadline(run) <= now
+        ):
+            raise LeaseExpired(LEASE_EXPIRED_ERROR)
+        if task.status != Status.RUNNING or run.status != Status.RUNNING:
+            raise ValueError("Task and run must both be running.")
+
+    def renew(self, claim: Claim) -> datetime:
+        if claim.lease_token is None:
+            raise ValueError("Claim does not have a renewable lease.")
+        try:
+            with self.sessions.begin() as session:
+                task, run = self._lock_claim(session, claim)
+                now = session.scalar(select(func.clock_timestamp()))
+                self._require_active_lease(task, run, now)
+                run.lease_expires_at = now + LEASE_DURATION
+                return run.lease_expires_at
+        except OperationalError as exc:
+            raise QueueUnavailable("Lease renewal database connection failed") from exc
 
     def is_cancelled(self, claim: Claim) -> bool:
         with self.sessions() as session:
@@ -97,22 +143,11 @@ class PostgresQueue:
         target = Status.FAILED if error is not None else Status.COMPLETED
 
         with self.sessions.begin() as session:
-            task = session.get(Task, claim.task_id, with_for_update=True)
-            run = session.get(Run, claim.run_id)
-            if task is None or run is None or run.task_id != task.id:
-                raise ValueError("Claim does not match a task and run.")
-            if run.status == target and run.result == result and run.error == error:
+            task, run = self._lock_claim(session, claim)
+            if run.status == target and run.result == result and run.error == error and not lease_was_lost(run):
                 return
-            if run.status == Status.CANCELLED:
-                raise RunCancelled("Worker execution was cancelled")
-            if run.error == LEASE_EXPIRED_ERROR:
-                raise LeaseExpired(LEASE_EXPIRED_ERROR)
-            if task.status != Status.RUNNING or run.status != Status.RUNNING:
-                raise ValueError("Task and run must both be running.")
-
             now = session.scalar(select(func.clock_timestamp()))
-            if run.started_at + LEASE_DURATION <= now:
-                raise LeaseExpired(LEASE_EXPIRED_ERROR)
+            self._require_active_lease(task, run, now)
 
             event = transition(task, target, run_id=run.id, at=now)
             run.status = target

@@ -1,4 +1,5 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from datetime import datetime
 from typing import Protocol
 from uuid import UUID
 
@@ -20,10 +21,13 @@ class Claim:
     task_id: UUID
     run_id: UUID
     payload: dict
+    lease_token: UUID | None = field(default=None, repr=False)
 
 
 class WorkerQueue(Protocol):
-    def claim(self, worker_id: str) -> Claim | None: ...
+    def claim(self, worker_id: str, *, renewable: bool = True) -> Claim | None: ...
+
+    def renew(self, claim: Claim) -> datetime: ...
 
     def is_cancelled(self, claim: Claim) -> bool: ...
 

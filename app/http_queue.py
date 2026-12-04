@@ -1,9 +1,10 @@
 import json
+from datetime import datetime
 from http.client import HTTPConnection, HTTPException, HTTPSConnection
 from time import sleep
 from urllib.parse import urlsplit
 
-from app.worker_messages import ClaimRequest, ClaimResponse, FinishRequest
+from app.worker_messages import ClaimRequest, ClaimResponse, FinishRequest, HeartbeatRequest, HeartbeatResponse
 from app.worker_queue import Claim, LeaseExpired, QueueUnavailable, RunCancelled
 
 
@@ -24,15 +25,26 @@ class HttpWorkerQueue:
         self.prefix = url.path.rstrip("/")
         self.headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
 
-    def claim(self, worker_id: str) -> Claim | None:
-        request = ClaimRequest(worker_id=worker_id)
-        status, body = self._request("POST", "/worker/claim", request.model_dump_json())
+    def claim(self, worker_id: str, *, renewable: bool = True) -> Claim | None:
+        request = ClaimRequest(worker_id=worker_id, renewable_lease=renewable)
+        status, body = self._request("POST", "/worker/claim", request.model_dump_json(exclude_defaults=True))
         if status == 204:
             return None
         if status != 200:
             raise RuntimeError(f"Worker claim returned HTTP {status}")
         response = ClaimResponse.model_validate_json(body)
-        return Claim(response.task_id, response.run_id, response.payload)
+        return Claim(response.task_id, response.run_id, response.payload, response.lease_token)
+
+    def renew(self, claim: Claim) -> datetime:
+        if claim.lease_token is None:
+            raise ValueError("Claim does not have a renewable lease.")
+        request = HeartbeatRequest(task_id=claim.task_id, lease_token=claim.lease_token)
+        status, body = self._request(
+            "POST", f"/worker/runs/{claim.run_id}/heartbeat", request.model_dump_json()
+        )
+        if status != 200:
+            self._raise_claim_error("heartbeat", status, body)
+        return HeartbeatResponse.model_validate_json(body).lease_expires_at
 
     def is_cancelled(self, claim: Claim) -> bool:
         path = f"/worker/runs/{claim.run_id}/cancellation?task_id={claim.task_id}"
@@ -44,11 +56,11 @@ class HttpWorkerQueue:
     def finish(
         self, claim: Claim, *, result: dict | None = None, error: str | None = None
     ) -> None:
-        request = FinishRequest(task_id=claim.task_id, result=result, error=error)
+        request = FinishRequest(task_id=claim.task_id, lease_token=claim.lease_token, result=result, error=error)
         for attempt in range(3):
             try:
                 status, body = self._request(
-                    "POST", f"/worker/runs/{claim.run_id}/finish", request.model_dump_json()
+                    "POST", f"/worker/runs/{claim.run_id}/finish", request.model_dump_json(exclude_none=True)
                 )
                 break
             except QueueUnavailable:
@@ -57,13 +69,17 @@ class HttpWorkerQueue:
                 sleep(0.25)
         if status == 204:
             return
+        self._raise_claim_error("finish", status, body)
+
+    @staticmethod
+    def _raise_claim_error(operation: str, status: int, body: bytes) -> None:
         if status == 409:
             detail = json.loads(body).get("detail")
             if detail == "lease_expired":
                 raise LeaseExpired("Worker execution lease expired")
             if detail == "run_cancelled":
                 raise RunCancelled("Worker execution was cancelled")
-        raise RuntimeError(f"Worker finish returned HTTP {status}")
+        raise RuntimeError(f"Worker {operation} returned HTTP {status}")
 
     def _request(self, method: str, path: str, body: str | None = None) -> tuple[int, bytes]:
         connection = self.connect(self.host, self.port, timeout=2)

@@ -1,3 +1,4 @@
+from datetime import datetime
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -7,6 +8,7 @@ class ClaimRequest(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
     worker_id: str = Field(min_length=1, max_length=160)
+    renewable_lease: bool = False
 
 
 class ClaimResponse(BaseModel):
@@ -15,12 +17,25 @@ class ClaimResponse(BaseModel):
     task_id: UUID
     run_id: UUID
     payload: dict
+    lease_token: UUID | None = None
+
+
+class HeartbeatRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    task_id: UUID
+    lease_token: UUID
+
+
+class HeartbeatResponse(BaseModel):
+    lease_expires_at: datetime
 
 
 class FinishRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     task_id: UUID
+    lease_token: UUID | None = None
     result: dict | None = None
     error: str | None = None
 

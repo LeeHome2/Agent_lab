@@ -15,7 +15,8 @@ disconnected states, pause, and reconnect.
 | With snapshot | Isolated Compose build and health checks, PostgreSQL integration tests (24 passed), and `alembic check` passed. |
 | Wallpaper | Typecheck, 18 unit tests, production build and three independent package checks passed. |
 | Chrome smoke | Both production packages used the same PostgreSQL-backed API in a loopback browser session. One Mock task drove idle, working and completed UI states. The existing task history recorded queued, running and completed. Browser offline/online produced stale, disconnected and restored completed states in both views. Default gallery art and right Mock mode also loaded. |
-| Pending | Commit-ordered typed event replay, renewable Worker leases, and native Wallpaper Engine live-mode validation. |
+| Worker lease | [ADR 006](decisions/006-renewable-worker-leases.md) and migration 0007 add renewable leases and an attempt-specific token. Isolated Compose upgrade and health checks, `alembic check` and PostgreSQL integration tests (27 passed) verified heartbeat retry, expiry fencing, and legacy worker compatibility. |
+| Pending | Commit-ordered typed event replay and native Wallpaper Engine live-mode validation. |
 
 ## Dual-monitor wallpaper — 2026-12-04
 
@@ -52,7 +53,7 @@ Completed on the Windows desktop on `phase4/wallpaper-engine`. [ADR 004](decisio
 - The earlier one-black-window result was observed in the simultaneous pop-out test. The desktop run checked active renderers, layout mode and playback behavior through the host UI and temporary loopback instrumentation. It did not diagnose the pop-out behavior or profile resource use across other hardware or mixed HDR configurations.
 - Restored the original desktop profile after testing. The imported HTML was restored and verified against the production build by hash. Re-ran type checking, all 10 unit tests, the production build and Compose configuration. Docker Desktop's Linux engine was unavailable for a fresh integration test run.
 
-**Next in Phase 5** is typed event replay and renewable leases with heartbeats and ownership checks before connecting long-running workers.
+**Next in Phase 5** is typed event replay and native live-mode validation. A supervised heartbeat loop for blocking executors is required before connecting real long-running workers.
 
 ## Phase 3 — Character states and animations
 
