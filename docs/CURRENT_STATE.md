@@ -1,5 +1,19 @@
 # Current state — 2026-12-04
 
+## Dual-monitor wallpaper — 2026-12-04
+
+Implementation on `feature/dual-monitor-gallery` at `d358da682fdd2a10a95bf107397cbc055c9fa9b4`, based on the approved design commit `e0d7be9`. W0–W3 are complete. W4 has desktop layout and render evidence, with native pause/restart and the controlled resource benchmark still open.
+
+| Check | Result |
+| --- | --- |
+| W0 baseline | `npm ci --no-audit --no-fund`, `npm run typecheck`, `npm test` (10 tests) and the original production build passed. |
+| W1/W2 implementation | The left default is one original five-installation SVG placeholder. Optional Mock status uses explicit project mappings, labels unmapped labs Unknown, and stops the subscription while paused or hidden. The right keeps the three agents and four rooms, offers read-only agent detail, and requests animation at up to 15 FPS or the lower host setting. The shared host adapter retains its Phase 4 cap and callbacks. Both builds are independent. |
+| W1/W2 final tests | Typecheck, 15 unit tests, production build and three package tests passed. Windows Chrome SwiftShader loaded both packages at a nested loopback path with external requests blocked. Confirmed 1920×1080, 2560×1440 and 1680×1050 gallery layout, an art-only mode with no intervals, animation frames or WebGL requests, a missing-image fallback, Mock pause/resume, agent selection and the right host FPS and manual-pause behavior. The gallery pack was 28,360 bytes and contained no Three entry bundle. Vite's existing live bundle-size warning remains. |
+| W3 authoring | Added the [Blender guide](GALLERY_ASSET_GUIDE.md) and manifest example. Blender 4.4.3 rendered one original Core / Meta installation at 1280×720, using Cycles CPU and 16 samples. The study and Blender master are held locally for review. The runtime gallery still uses the original placeholder. |
+| W4 Windows desktop | On Wallpaper Engine 2.8.52, installed separate local test copies on two 2560×1440 displays. The left loaded its local art with zero WebGL clears observed. The right reported three labels and about 15 clears per second during active playback. The native right renderer received a pause callback and recorded zero clears on its first paused launch. Maximizing/restoring the test window did not reproduce a full pause/resume cycle for the split layout. Temporary instrumentation was removed and the prior desktop profile restored. |
+| Pending | Retest monitor-specific native automatic pause and resume on the split layout. Run the controlled resource comparison against static, prior span, and right-only cases. Measure CPU, GPU utilization, dedicated/shared VRAM and RAM rather than inferring savings from frame counts. Final gallery art remains subject to review. |
+| W5 / backend | No backend or database changes. Backend regression execution follows the Phase 5 baseline. Real project selection, shared authoritative state, REST and reconnect remain W5 work. |
+
 ## Phase 4 — Wallpaper Engine compatibility
 
 Completed on the Windows desktop on `phase4/wallpaper-engine`. [ADR 004](decisions/004-wallpaper-engine-playback.md) records the host adapter and the decision to reuse the portable Vite build.

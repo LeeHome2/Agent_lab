@@ -19,5 +19,5 @@ Phase 5 — Connect Agent Core and harden contracts. Start with the existing Com
 
 Read VERIFICATION.md before declaring completion. Update CURRENT_STATE.md and commit changes in small units.
 
-## Dual-monitor refinement (approved display split, implementation pending)
-Before or alongside Phase 5, implement W0–W4 from [Codex handoff](CODEX_DUAL_MONITOR_HANDOFF.md): independent static gallery left and existing live lab right. Gallery work is separable and does not block backend baseline repair. W5 joins Phase 5 for authoritative state. See [specification](DUAL_MONITOR_WALLPAPER.md) and [ADR 005](decisions/005-dual-monitor-gallery.md). No changes to other project milestones.
+## Dual-monitor refinement
+W0–W3 are implemented from the [Codex handoff](CODEX_DUAL_MONITOR_HANDOFF.md). Continue W4 with monitor-specific automatic pause/resume and the [resource comparison](GALLERY_ASSET_GUIDE.md#performance-comparison) on the actual host. W5 joins Phase 5 for authoritative state. The [specification](DUAL_MONITOR_WALLPAPER.md), [ADR 005](decisions/005-dual-monitor-gallery.md) and [current state](CURRENT_STATE.md) record the split design and observed results.
