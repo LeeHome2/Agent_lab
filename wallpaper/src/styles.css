@@ -201,6 +201,29 @@ h1 {
 .agent-avatar[data-agent="nova"] { background: #4b4034; color: #eed6b1; }
 
 .agent-copy h2 { font-size: 1rem; font-weight: 650; }
+.agent-select {
+  padding: 0;
+  border: 0;
+  border-radius: .2rem;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.agent-select:hover, .agent-select[aria-pressed="true"] { text-decoration: underline; }
+.agent-select:focus-visible { outline: 2px solid #a5d9b6; outline-offset: 3px; }
+.agent-detail {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem 1rem;
+  margin-bottom: .55rem;
+  padding: .45rem .8rem;
+  border-inline-start: 2px solid #a5d9b6;
+  background: #202c26;
+  color: var(--muted);
+  font-size: .9rem;
+}
+.agent-detail strong { color: #e5ece0; }
 .agent-copy p, .agent-meta { color: var(--muted); font-size: .875rem; }
 .agent-copy p { margin-top: .2rem; overflow-wrap: anywhere; }
 .agent-meta { display: grid; justify-items: end; gap: .24rem; }

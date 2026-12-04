@@ -53,11 +53,14 @@ function App() {
   const [source] = useState(createMockDataSource)
   const [snapshot, setSnapshot] = useState(source.getSnapshot)
   const [paused, setPaused] = useState(false)
+  const [selectedId, selectAgent] = useState<string>()
   const reduced = useReducedMotion()
   const visible = usePageVisibility()
   const hostPlayback = useSyncExternalStore(host.subscribe, host.getSnapshot)
   const running = visible && !paused && !hostPlayback.paused
   const motion: MotionMode = !running ? 'paused' : reduced ? 'reduced' : 'animated'
+  const selected = snapshot.agents.find(({ id }) => id === selectedId)
+  const selectedStatus = selected && presentStatus(snapshot.connection, selected)
 
   useEffect(() => {
     if (running) return source.subscribe(setSnapshot)
@@ -70,11 +73,11 @@ function App() {
           <span className="brand-mark" aria-hidden="true"><i /><i /><i /></span>
           <div>
             <h1>Agent Living Lab</h1>
-            <p>Wallpaper</p>
+            <p>Live Operations</p>
           </div>
         </div>
         <div className="tools">
-          <span className="mode"><i aria-hidden="true" /> Mock simulation</span>
+          <span className="mode"><i aria-hidden="true" /> Mock simulation · {snapshot.connection}</span>
           <button className="playback" type="button" onClick={() => setPaused((current) => !current)}>
             <span className={paused ? 'play-icon' : 'pause-icon'} aria-hidden="true" />
             {paused ? 'Resume' : 'Pause'}
@@ -84,11 +87,20 @@ function App() {
 
       <section className="stage" aria-label="Isometric model of control, workspace, server and lounge">
         <SceneBoundary>
-          <LabScene snapshot={snapshot} motion={motion} fps={hostPlayback.fps} />
+          <LabScene snapshot={snapshot} motion={motion} fps={Math.min(hostPlayback.fps, 15)} />
         </SceneBoundary>
       </section>
 
       <section className="activity" aria-label="Simulated agent activity">
+        {selected && selectedStatus && (
+          <div className="agent-detail" id="agent-detail">
+            <strong>{selected.label}</strong>
+            <span>{selectedStatus.label} · {roomLabels[selected.roomId]}</span>
+            <span>{selected.activity}</span>
+            {selected.taskId && <span>Task {selected.taskId}</span>}
+            {selected.runId && <span>Run {selected.runId}</span>}
+          </div>
+        )}
         <ul className="agents">
           {snapshot.agents.map((agent) => {
             const { status, label, glyph } = presentStatus(snapshot.connection, agent)
@@ -96,7 +108,13 @@ function App() {
               <li className="agent-card" data-status={status} key={agent.id}>
                 <div className="agent-avatar" data-agent={agent.id} aria-hidden="true">{agent.label[0]}</div>
                 <div className="agent-copy">
-                  <h2>{agent.label}</h2>
+                  <h2>
+                    <button className="agent-select" type="button" aria-pressed={selectedId === agent.id}
+                      aria-controls={selected ? 'agent-detail' : undefined}
+                      onClick={() => selectAgent((current) => current === agent.id ? undefined : agent.id)}>
+                      {agent.label}
+                    </button>
+                  </h2>
                   <p>{agent.activity}</p>
                 </div>
                 <div className="agent-meta">

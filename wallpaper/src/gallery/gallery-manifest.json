@@ -1,0 +1,69 @@
+{
+  "version": 1,
+  "width": 2560,
+  "height": 1440,
+  "background": "gallery-art/installation-placeholder.svg",
+  "placeholder": true,
+  "asset": {
+    "version": "0.1.0",
+    "credit": "Agent Living Lab · original gallery study",
+    "license": "Original repository artwork, no third-party inputs"
+  },
+  "labs": [
+    {
+      "id": "core-meta",
+      "label": "Core / Meta",
+      "anchor": {
+        "x": 0.53,
+        "y": 0.355
+      },
+      "projectIds": [
+        "mock-core"
+      ]
+    },
+    {
+      "id": "iso",
+      "label": "ISO Studio",
+      "anchor": {
+        "x": 0.324,
+        "y": 0.572
+      },
+      "projectIds": [
+        "mock-iso"
+      ]
+    },
+    {
+      "id": "stock",
+      "label": "Stock Research",
+      "anchor": {
+        "x": 0.757,
+        "y": 0.56
+      },
+      "projectIds": [
+        "mock-stock"
+      ]
+    },
+    {
+      "id": "data-science",
+      "label": "Data Science",
+      "anchor": {
+        "x": 0.426,
+        "y": 0.844
+      },
+      "projectIds": [
+        "mock-data-science"
+      ]
+    },
+    {
+      "id": "security",
+      "label": "Security",
+      "anchor": {
+        "x": 0.668,
+        "y": 0.84
+      },
+      "projectIds": [
+        "mock-security"
+      ]
+    }
+  ]
+}

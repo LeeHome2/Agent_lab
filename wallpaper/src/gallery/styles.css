@@ -1,0 +1,76 @@
+* { box-sizing: border-box; }
+html, body { margin: 0; inline-size: 100%; block-size: 100%; background: #151816; }
+body { font: 500 14px/1.35 system-ui, sans-serif; color: #e6dfd0; }
+[hidden] { display: none !important; }
+
+.gallery {
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: hidden;
+  background: #151816;
+}
+
+.installation {
+  --art-ratio: 1.777777778;
+  position: relative;
+  inline-size: min(100vw, calc(100vh * var(--art-ratio)));
+  aspect-ratio: var(--art-ratio);
+  margin: 0;
+}
+
+.art, .art-fallback, .marks { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; }
+.art { display: block; object-fit: contain; }
+.art-fallback {
+  display: grid;
+  place-items: center;
+  color: #c7c1b0;
+  background: radial-gradient(ellipse at 57% 55%, #353a2c 0%, #151816 68%);
+}
+
+.gallery-caption, .source {
+  position: absolute;
+  margin: 0;
+  padding: .35em .7em;
+  border-radius: 3px;
+  background: #181c18e8;
+  color: #e8dfce;
+  font-size: clamp(10px, .65vw, 14px);
+}
+
+.gallery-caption { inset-inline-end: 1.4vw; inset-block-end: 1.8vh; }
+.source { inset-inline-end: 1.4vw; inset-block-start: 1.8vh; }
+
+.glow {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.mark {
+  --accent: #a7a794;
+  position: absolute;
+  left: var(--mark-x);
+  top: var(--mark-y);
+  transform: translateX(-50%);
+  padding: .24em .62em;
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  white-space: nowrap;
+  background: #191e19f0;
+  color: #eee8d8;
+  font-size: clamp(8px, .68vw, 15px);
+  transition: border-color 180ms ease, color 180ms ease;
+}
+.mark[data-status="active"] { --accent: #b6c88a; }
+.mark[data-status="attention"] { --accent: #e2a67c; }
+.mark[data-status="completed"] { --accent: #9fbfca; }
+.mark[data-status="waiting"] { --accent: #cab27c; }
+.mark:is([data-status="stale"], [data-status="offline"], [data-status="unknown"]) { color: #b4b2a6; }
+[data-paused] .mark { transition: none; }
+@media (prefers-reduced-motion: reduce) { .mark { transition: none; } }

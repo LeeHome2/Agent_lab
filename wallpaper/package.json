@@ -8,8 +8,9 @@
     "dev": "vite --host 127.0.0.1",
     "preview": "vite preview --host 127.0.0.1",
     "typecheck": "tsc --noEmit",
-    "test": "tsc --project tsconfig.test.json && node --test .test-dist/mock-scene.test.js .test-dist/character-motion.test.js .test-dist/wallpaper-host.test.js",
-    "build": "vite build"
+    "test": "tsc --project tsconfig.test.json && node --test .test-dist/mock-scene.test.js .test-dist/character-motion.test.js .test-dist/wallpaper-host.test.js .test-dist/gallery.test.js",
+    "build": "vite build && node scripts/package-wallpapers.mjs",
+    "test:packages": "node --test scripts/packages.test.mjs"
   },
   "dependencies": {
     "@react-three/fiber": "9.8.2",
