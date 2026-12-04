@@ -2,8 +2,8 @@
 
 The left gallery and the right 3D scene use the same read-only snapshot at
 `GET /scene/snapshot`. Docker Compose serves both builds on the same loopback
-origin as the API. The first integration uses full snapshots so a client can
-restart or reconnect without storing state or replaying partial changes.
+origin as the API. A client restarts or reconnects from a full snapshot.
+While connected, it can use an event cursor to check for subsequent changes.
 
 ## Run locally
 
@@ -35,7 +35,7 @@ packaged gallery art and right-side mock. The gallery also accepts
 ## Contract and reconnect
 
 A successful response has `schemaVersion: 1`, `source: "live"`,
-`connection: "connected"`, `observedAt` and an `agents` array. Each slot has
+`connection: "connected"`, `observedAt`, `cursor` and an `agents` array. Each slot has
 `id` (the project UUID prefixed with `project:`), `projectId`, `label`,
 `roomId`, `status`, and `updatedAt`. Configured or available values add
 `galleryId`, `taskId` and `runId`. The endpoint limits output to approved slot
@@ -49,8 +49,9 @@ The SQL statement prefers running tasks, then queued tasks, then the most
 recent terminal task. It breaks ties by updated time and task ID. A slot
 without tasks is idle. An existing run is included for running and terminal
 tasks. A queued retry hides the prior run. `observedAt` is the PostgreSQL
-statement timestamp for the full read. Durable event replay requires a
-separate commit-ordered cursor.
+statement timestamp for the full read. The same read captures an opaque
+cursor at the most recent visible event. [Replay](EVENT_CONTRACT.md) uses
+that cursor and supports paginated history.
 
 Each visible, active renderer polls independently every three seconds after
 a successful response. Requests time out after five seconds, and failures
@@ -59,8 +60,29 @@ visible and is labeled stale, then disconnected once 15 seconds have passed
 since its last accepted snapshot. A fresh snapshot restores connected state.
 Pausing or hiding stops timers and aborts the active request. Resuming fetches
 immediately. Malformed and older responses do not replace accepted state.
-A transition between polls may go unobserved.
+While connected, the renderer checks the replay endpoint and only fetches a
+full snapshot when activity or scope changes, or at least every 30 seconds.
+Renderers can skip intermediate transitions. History consumers can retrieve
+those transitions through replay.
 
-The Docker build serves both production packages. Browser live mode uses
-that local HTTP origin. Live HTTP mode in the native Wallpaper Engine host
-is a separate verification step.
+## Wallpaper Engine live mode
+
+Keep the imported art and Mock packages for local offline use. For an
+opt-in live wallpaper, put a small launcher HTML in its own directory and
+import it as a separate Wallpaper Engine web project. Choose the matching
+path for the screen:
+
+```html
+<!doctype html>
+<meta charset="utf-8">
+<meta http-equiv="refresh"
+      content="0; url=http://127.0.0.1:8000/wallpaper/gallery/?status=live">
+```
+
+Use `/wallpaper/live/?status=live` in the right-side launcher. The initial
+navigation requires the Compose API to be running. Once the view loads, it
+holds the last scene if the API goes offline and reconnects in the same page.
+The launcher keeps the page, assets and data on one loopback HTTP origin
+inside the host. See the [web project import guide](https://docs.wallpaperengine.io/en/web/first/gettingstarted.html)
+and [pop-out controls](https://help.wallpaperengine.io/en/functionality/cli.html)
+for importing and testing a separate project.

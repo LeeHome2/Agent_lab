@@ -5,6 +5,8 @@ const statuses = new Set<ActivityStatus>(['idle', 'queued', 'working', 'complete
 const defaultIntervalMs = 3000
 const staleAfterMs = 15000
 const requestTimeoutMs = 5000
+const fullSnapshotIntervalMs = 30000
+const sceneCursor = /^[a-f0-9]{32}:(?:-|[a-f0-9]{32})$/
 
 function record(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null
@@ -33,16 +35,31 @@ function parseSlot(value: unknown): SceneAgent {
 function parseSnapshot(value: unknown): SceneSnapshot {
   if (!record(value) || value.schemaVersion !== 1 || value.source !== 'live' ||
       value.connection !== 'connected' || !timestamp(value.observedAt) ||
+      (value.cursor !== undefined && (typeof value.cursor !== 'string' || !sceneCursor.test(value.cursor))) ||
       !Array.isArray(value.agents) || value.agents.length > 12) throw new Error('Invalid scene snapshot')
   const agents = value.agents.map(parseSlot)
   if (new Set(agents.map(({ id }) => id)).size !== agents.length) throw new Error('Duplicate scene slot')
-  return { schemaVersion: 1, source: 'live', connection: 'connected', observedAt: value.observedAt, agents }
+  return { schemaVersion: 1, source: 'live', connection: 'connected',
+    observedAt: value.observedAt, cursor: value.cursor, agents }
 }
 
-async function fetchSnapshot(signal: AbortSignal): Promise<unknown> {
-  const response = await fetch('/scene/snapshot', {
+async function fetchSnapshot(signal: AbortSignal, current?: SceneSnapshot): Promise<unknown> {
+  const options: RequestInit = {
     signal, cache: 'no-store', mode: 'same-origin', credentials: 'omit', redirect: 'error',
-  })
+  }
+  if (current?.cursor) {
+    const query = new URLSearchParams({ after: current.cursor, limit: '1' })
+    const replay = await fetch('/scene/events?' + query, options)
+    if (replay.status !== 409) {
+      if (!replay.ok) throw new Error('Scene replay unavailable')
+      const data: unknown = await replay.json()
+      if (!record(data) || data.schemaVersion !== 1 || typeof data.cursor !== 'string' ||
+          !sceneCursor.test(data.cursor) || typeof data.hasMore !== 'boolean' ||
+          !Array.isArray(data.events)) throw new Error('Invalid scene replay')
+      if (data.cursor === current.cursor && !data.hasMore && data.events.length === 0) return current
+    }
+  }
+  const response = await fetch('/scene/snapshot', options)
   if (!response.ok) throw new Error('Scene unavailable')
   return response.json()
 }
@@ -53,13 +70,14 @@ function scheduleTimeout(callback: () => void, ms: number) {
 }
 
 export function createRestDataSource(
-  request: (signal: AbortSignal) => Promise<unknown> = fetchSnapshot,
+  request: (signal: AbortSignal, current?: SceneSnapshot) => Promise<unknown> = fetchSnapshot,
   schedule = scheduleTimeout,
   now = () => performance.now(),
 ): SceneDataSource {
   const listeners = new Set<(snapshot: SceneSnapshot) => void>()
   let snapshot: SceneSnapshot = { schemaVersion: 1, source: 'live', connection: 'disconnected', agents: [] }
   let acceptedAt: number | undefined
+  let snapshotReadAt: number | undefined
   let failures = 0
   let cancelPoll: (() => void) | undefined
   let cancelStale: (() => void) | undefined
@@ -80,7 +98,10 @@ export function createRestDataSource(
     const current = { controller, cancelDeadline: schedule(() => controller.abort(), requestTimeoutMs) }
     pending = current
     try {
-      const next = parseSnapshot(await request(controller.signal))
+      const reusable = snapshotReadAt !== undefined && now() - snapshotReadAt < fullSnapshotIntervalMs &&
+        snapshot.connection === 'connected' ? snapshot : undefined
+      const response = await request(controller.signal, reusable)
+      const next = reusable && response === reusable ? reusable : parseSnapshot(response)
       if (pending !== current) return
       if (controller.signal.aborted || (snapshot.observedAt &&
           Date.parse(next.observedAt!) < Date.parse(snapshot.observedAt))) throw new Error('Older scene snapshot')
@@ -88,7 +109,10 @@ export function createRestDataSource(
       failures = 0
       cancelStale?.()
       cancelStale = undefined
-      publish(next)
+      if (next !== snapshot) {
+        snapshotReadAt = acceptedAt
+        publish(next)
+      }
     } catch {
       if (pending !== current) return
       failures += 1
@@ -129,6 +153,7 @@ export function createRestDataSource(
         pending?.controller.abort()
         pending = undefined
         failures = 0
+        snapshotReadAt = undefined
       }
     },
   }

@@ -84,6 +84,41 @@ test('pause aborts an in-flight fetch and ignores its result after resume', asyn
   detach()
 })
 
+test('the REST adapter polls replay and reloads the snapshot for activity and scope changes', async (t) => {
+  const time = clock()
+  const scope = 'a'.repeat(32)
+  const start = scope + ':-'
+  const next = scope + ':' + 'b'.repeat(32)
+  const replacement = 'c'.repeat(32) + ':-'
+  const paths: string[] = []
+  const replies = [
+    Response.json({ ...fixture(1), cursor: start }),
+    Response.json({ schemaVersion: 1, cursor: start, hasMore: false, events: [] }),
+    Response.json({ schemaVersion: 1, cursor: next, hasMore: true, events: [{ eventType: 'run.started' }] }),
+    Response.json({ ...fixture(2), cursor: next }),
+    new Response(null, { status: 409 }),
+    Response.json({ ...fixture(3), cursor: replacement }),
+  ]
+  t.mock.method(globalThis, 'fetch', async (url: string) => {
+    paths.push(url.split('?')[0])
+    return replies.shift()!
+  })
+  const source = createRestDataSource(undefined, time.schedule, time.now)
+  const detach = source.subscribe(() => {})
+  await setImmediate()
+  assert.equal(source.getSnapshot().cursor, start)
+  await time.advance(3000)
+  assert.equal(source.getSnapshot().cursor, start)
+  await time.advance(3000)
+  assert.equal(source.getSnapshot().cursor, next)
+  await time.advance(3000)
+  assert.equal(source.getSnapshot().cursor, replacement)
+  assert.deepEqual(paths, [
+    '/scene/snapshot', '/scene/events', '/scene/events', '/scene/snapshot', '/scene/events', '/scene/snapshot',
+  ])
+  detach()
+})
+
 test('a timed-out request is aborted and retried', async () => {
   const time = clock()
   let attempts = 0

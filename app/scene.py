@@ -1,6 +1,7 @@
 import os
 from datetime import datetime
 from functools import lru_cache
+from hashlib import sha256
 from typing import Annotated, Literal
 from uuid import UUID
 
@@ -9,6 +10,7 @@ from sqlalchemy import case, func, select, true
 from sqlalchemy.orm import Session
 
 from app.models import Project, Run, Status, Task
+from app.scene_events import cursor_for, latest_scene_event
 
 Room = Literal["control", "workspace", "server", "lounge"]
 SceneStatus = Literal["idle", "queued", "working", "completed", "failed", "cancelled"]
@@ -40,6 +42,7 @@ class SceneState(BaseModel):
     source: Literal["live"] = "live"
     connection: Literal["connected"] = "connected"
     observedAt: datetime
+    cursor: str
     agents: list[SceneSlot]
 
 
@@ -58,11 +61,19 @@ def configured_scene_projects() -> tuple[SceneProject, ...]:
     return parse_scene_projects(os.environ.get("SCENE_PROJECTS", "[]"))
 
 
+def scene_scope(configured: tuple[SceneProject, ...]) -> str:
+    return sha256(_projects_type.dump_json(list(configured))).hexdigest()[:32]
+
+
 def read_scene(db: Session, configured: tuple[SceneProject, ...]) -> SceneState:
-    tick = select(func.statement_timestamp().label("observed_at")).subquery()
+    project_ids = [item.project_id for item in configured]
+    tick = select(
+        func.statement_timestamp().label("observed_at"),
+        latest_scene_event(project_ids).label("event_id"),
+    ).subquery()
     projects = (
         select(Project.id, Project.created_at)
-        .where(Project.id.in_([item.project_id for item in configured]))
+        .where(Project.id.in_(project_ids))
         .subquery()
     )
     priority = case((Task.status == Status.RUNNING, 0), (Task.status == Status.QUEUED, 1), else_=2)
@@ -85,7 +96,7 @@ def read_scene(db: Session, configured: tuple[SceneProject, ...]) -> SceneState:
     )
     query = (
         select(
-            tick.c.observed_at, projects.c.id.label("project_id"), projects.c.created_at,
+            tick.c.observed_at, tick.c.event_id, projects.c.id.label("project_id"), projects.c.created_at,
             activity.c.id.label("task_id"), activity.c.status, activity.c.updated_at,
             attempt.c.id.label("run_id"),
         )
@@ -112,4 +123,6 @@ def read_scene(db: Session, configured: tuple[SceneProject, ...]) -> SceneState:
             runId=row.run_id,
             updatedAt=row.updated_at or row.created_at,
         ))
-    return SceneState(observedAt=rows[0].observed_at, agents=slots)
+    return SceneState(
+        observedAt=rows[0].observed_at, cursor=cursor_for(scene_scope(configured), rows[0].event_id), agents=slots,
+    )

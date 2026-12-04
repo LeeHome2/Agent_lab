@@ -20,5 +20,23 @@ Check migrate exited 0, DB/API healthy, worker running, /console/ and queued→r
 - Existing backend untouched or regression tests pass if necessary changes made. No real API calls, paid services, cloud changes or external repos.
 - Update CURRENT_STATE with evidence and known limitations.
 
+## Phase 5 gates
+
+- Upgrade an existing local database and bootstrap a fresh schema through
+  Alembic. Confirm legacy Task, Run and Event history stays available.
+- Exercise local and HTTP Mock Workers. Verify renewal before expiry,
+  temporary heartbeat errors, concurrent claim protection, cancellation
+  and rejection of late results after recovery.
+- Verify the snapshot and scoped event cursor against committed database
+  state. Reconnect after a gap and exercise paginated replay, reversed
+  identity allocation and concurrent uncommitted events.
+- Run the packaged views in Chrome and the Wallpaper Engine host. Confirm
+  real Mock state changes, stale/disconnected display, and recovery after
+  the API becomes reachable. Keep split-monitor resource checks separate.
+
 ## Later gates
-Verify renewable lease, late completions, duplicate claims, network loss, snapshot consistency and replay, worker authentication, authorization and approval. Real task completion requires task-specific verification evidence, not merely process exit. Data science requires reproducible splits, no preprocessing leakage, metrics and versioned artifacts.
+Before running real providers, verify identity, authorization and approvals.
+A blocking executor must supervise heartbeats independently. Real task
+completion requires task-specific verification evidence, beyond process
+exit status. Data science requires reproducible splits, no preprocessing
+leakage, metrics and versioned artifacts.

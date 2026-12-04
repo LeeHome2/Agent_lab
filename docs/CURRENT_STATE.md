@@ -1,8 +1,8 @@
 # Current state — 2026-12-04
 
-## Phase 5 / W5 — Core REST snapshot
+## Phase 5 / W5 — Core state, event replay and renewable leases
 
-Implemented on `phase5/core-scene-rest`. Both wallpaper packages can opt in
+Phase 5 local gates verified on `phase5/core-scene-rest`. Both wallpaper packages can opt in
 to the same authoritative [Core snapshot](SCENE_SNAPSHOT.md) through the
 local API origin. The gallery art and right mock remain their packaged
 defaults. Project slots use an explicit display allowlist and need no
@@ -13,10 +13,12 @@ disconnected states, pause, and reconnect.
 | --- | --- |
 | Pre-change baseline | Isolated Compose build and health checks, PostgreSQL integration tests (22 passed), and `alembic check` passed. |
 | With snapshot | Isolated Compose build and health checks, PostgreSQL integration tests (24 passed), and `alembic check` passed. |
-| Wallpaper | Typecheck, 18 unit tests, production build and three independent package checks passed. |
-| Chrome smoke | Both production packages used the same PostgreSQL-backed API in a loopback browser session. One Mock task drove idle, working and completed UI states. The existing task history recorded queued, running and completed. Browser offline/online produced stale, disconnected and restored completed states in both views. Default gallery art and right Mock mode also loaded. |
+| Wallpaper | Final typecheck, 19 unit tests, production build and three independent package checks passed. The existing Vite live bundle warning remains. |
+| Chrome smoke | Both production packages used the same PostgreSQL-backed API in a loopback browser session. One Mock task drove idle, working and completed UI states. The existing task history recorded queued, running and completed. Both views requested the replay endpoint. Browser offline/online produced stale, disconnected and restored completed states in both views. Default gallery art and right Mock mode also loaded. |
 | Worker lease | [ADR 006](decisions/006-renewable-worker-leases.md) and migration 0007 add renewable leases and an attempt-specific token. Isolated Compose upgrade and health checks, `alembic check` and PostgreSQL integration tests (27 passed) verified heartbeat retry, expiry fencing, and legacy worker compatibility. |
-| Pending | Commit-ordered typed event replay and native Wallpaper Engine live-mode validation. |
+| Core event replay | [ADR 007](decisions/007-commit-ordered-scene-events.md) and migration 0008 add scoped cursors, typed lifecycle events and commit-ordered replay. The final isolated Compose build, health checks and `alembic check` passed. The PostgreSQL suite (30 passed) includes reversed legacy ID allocation, an uncommitted writer, pagination, and allowlist changes. |
+| Native live mode | Wallpaper Engine 2.8.52 loaded both loopback views in separate temporary pop-outs. The gallery showed active/completed without a WebGL canvas. The 3D scene showed working/completed with a canvas. A read-only loopback diagnostic proxy simulated unavailability. Each view changed from stale to disconnected, then restored the authoritative outcome of a task that finished during the interruption. The temporary pop-outs were closed and the desktop profile was left in place. |
+| Follow-up | W4 split-monitor resource benchmarks, simultaneous native live placement and final artwork remain separate. Phase 6 requires an approved distributed plan. Blocking executors still need heartbeat supervision and real task verification. |
 
 ## Dual-monitor wallpaper — 2026-12-04
 
@@ -53,7 +55,7 @@ Completed on the Windows desktop on `phase4/wallpaper-engine`. [ADR 004](decisio
 - The earlier one-black-window result was observed in the simultaneous pop-out test. The desktop run checked active renderers, layout mode and playback behavior through the host UI and temporary loopback instrumentation. It did not diagnose the pop-out behavior or profile resource use across other hardware or mixed HDR configurations.
 - Restored the original desktop profile after testing. The imported HTML was restored and verified against the production build by hash. Re-ran type checking, all 10 unit tests, the production build and Compose configuration. Docker Desktop's Linux engine was unavailable for a fresh integration test run.
 
-**Next in Phase 5** is typed event replay and native live-mode validation. A supervised heartbeat loop for blocking executors is required before connecting real long-running workers.
+**Next** is Phase 6 planning for authenticated workers and operational controls. A supervised heartbeat loop for blocking executors is required before connecting real long-running workers.
 
 ## Phase 3 — Character states and animations
 

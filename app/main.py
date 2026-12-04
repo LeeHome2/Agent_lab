@@ -14,7 +14,8 @@ from app.db import get_sessions
 from app.exports import stream_task_csv
 from app.models import Event, Project, Run, Status, Task
 from app.queue import MAX_ATTEMPTS, transition
-from app.scene import SceneState, configured_scene_projects, read_scene
+from app.scene import SceneProject, SceneState, configured_scene_projects, read_scene, scene_scope
+from app.scene_events import SceneReplay, SnapshotRequired, read_replay
 from app.schemas import (
     EventOut, ProjectIn, ProjectOut, ProjectPage, RetryIn, RunOut, TaskIn, TaskOut,
     TaskPage, TaskSummary,
@@ -60,20 +61,38 @@ def health(db: Database):
     return {"status": "ok"}
 
 
-@app.get("/scene/snapshot", response_model=SceneState, response_model_exclude_none=True)
-def get_scene_snapshot(request: Request, response: Response, db: Database):
+def get_scene_projects(request: Request, response: Response) -> tuple[SceneProject, ...]:
     if request.url.hostname not in {"localhost", "127.0.0.1", "::1"}:
         raise HTTPException(status_code=403, detail="Scene API requires a loopback host")
     try:
-        projects = configured_scene_projects()
+        configured = configured_scene_projects()
     except ValueError as exc:
         raise HTTPException(status_code=503, detail="Scene configuration unavailable") from exc
+    response.headers["Cache-Control"] = "no-store"
+    return configured
+
+
+SceneProjects = Annotated[tuple[SceneProject, ...], Depends(get_scene_projects)]
+
+
+@app.get("/scene/snapshot", response_model=SceneState, response_model_exclude_none=True)
+def get_scene_snapshot(db: Database, projects: SceneProjects):
     try:
-        snapshot = read_scene(db, projects)
+        return read_scene(db, projects)
     except SQLAlchemyError as exc:
         raise HTTPException(status_code=503, detail="Database unavailable") from exc
-    response.headers["Cache-Control"] = "no-store"
-    return snapshot
+
+
+@app.get("/scene/events", response_model=SceneReplay, response_model_exclude_none=True)
+def get_scene_events(
+    db: Database, projects: SceneProjects, after: Annotated[str, Query(max_length=65)], limit: PageLimit = 50,
+):
+    try:
+        return read_replay(db, scene_scope(projects), [item.project_id for item in projects], after, limit)
+    except SnapshotRequired as exc:
+        raise HTTPException(status_code=409, detail="scene_snapshot_required") from exc
+    except SQLAlchemyError as exc:
+        raise HTTPException(status_code=503, detail="Database unavailable") from exc
 
 
 @app.post("/projects", response_model=ProjectOut, status_code=201)

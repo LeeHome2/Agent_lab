@@ -1,7 +1,7 @@
 # Architecture — v3.2
 
 ## Current baseline
-The existing FastAPI app, PostgreSQL queue, Alembic migrations, Mock Worker, HTTP queue protocol and /console/ remain the source of execution truth. See CURRENT_STATE.md for verified scope. The console polls REST. Both wallpaper renderers can opt in to the same [read-only Core snapshot](SCENE_SNAPSHOT.md) over the API's loopback origin. There is currently no streaming endpoint.
+The existing FastAPI app, PostgreSQL queue, Alembic migrations, Mock Worker, HTTP queue protocol and /console/ remain the source of execution truth. See CURRENT_STATE.md for verified scope. The console polls REST. Both wallpaper renderers can opt in to the same [read-only Core snapshot](SCENE_SNAPSHOT.md) over the API's loopback origin. The wallpaper uses a [cursor-based HTTP pull stream](decisions/007-commit-ordered-scene-events.md) to refresh its snapshot when visible activity changes.
 
 ## Target boundaries
 ```mermaid
@@ -26,4 +26,4 @@ Phase 2 builds a standalone static frontend under wallpaper/ using React, TypeSc
 The local queue implements [renewable per-run leases](decisions/006-renewable-worker-leases.md) through both Worker adapters. GCP hosts authenticated Control API, PostgreSQL, scheduler and event gateway; personal nodes pull tasks over authenticated HTTPS, never public DB access. Stable WorkerNode identity, capabilities and resource requirements guide scheduling. Nodes can be offline; tasks wait instead of silently falling back to paid compute. Heartbeats, renewable leases, per-run ownership/fencing and idempotent completion are prerequisites for long-running execution. Use worker-specific credentials and approval boundaries. Separate task intent, execution attempts, provider sessions, input inbox, verification evidence and notification outbox. Add these incrementally, not as speculative migrations.
 
 ## Storage and transport
-PostgreSQL is canonical. Large artifacts stay outside JSONB, with references and checksums. For live observation use snapshot plus resumable stream (SSE preferred for one-way observation, WebSocket if justified). Define commit-safe cursors, reconnect and stale handling before switching from polling. Do not assume sequence allocation order equals commit order. Only sanitized metadata reaches wallpaper clients; separate read-only credentials from worker and management privileges.
+PostgreSQL is canonical. Large artifacts stay outside JSONB, with references and checksums. Live observation uses a snapshot and resumable HTTP pull with commit-safe opaque cursors, reconnect and stale handling. Consider SSE for a future one-way push transport if it meets operational needs. Only sanitized metadata reaches wallpaper clients; separate read-only credentials from worker and management privileges.

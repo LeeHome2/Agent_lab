@@ -35,6 +35,7 @@ export interface SceneSnapshot {
   readonly source: 'mock' | 'live'
   readonly connection: 'connected' | 'disconnected' | 'stale'
   readonly observedAt?: string
+  readonly cursor?: string
   readonly agents: readonly SceneAgent[]
 }
 

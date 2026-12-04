@@ -3,8 +3,8 @@ from enum import StrEnum
 from uuid import UUID, uuid4
 
 from sqlalchemy import (
-    BigInteger, CheckConstraint, DateTime, ForeignKey, ForeignKeyConstraint,
-    Identity, Index, Integer, String, Text, UniqueConstraint, func, text,
+    BigInteger, Boolean, CheckConstraint, DateTime, ForeignKey, ForeignKeyConstraint,
+    FetchedValue, Identity, Index, Integer, String, Text, UniqueConstraint, func, text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
@@ -74,6 +74,14 @@ class Run(Base):
     error: Mapped[str | None] = mapped_column(Text)
 
 
+class SceneEventClock(Base):
+    __tablename__ = "scene_event_clock"
+    __table_args__ = (CheckConstraint("singleton", name="scene_event_clock_singleton"),)
+
+    singleton: Mapped[bool] = mapped_column(Boolean, primary_key=True)
+    position: Mapped[int] = mapped_column(BigInteger)
+
+
 class Event(Base):
     __tablename__ = "events"
     __table_args__ = (
@@ -84,9 +92,13 @@ class Event(Base):
             name="event_status_run",
         ),
         Index("ix_events_task_sequence", "task_id", "id"),
+        Index("ix_events_stream_position", "stream_position", unique=True),
+        Index("ix_events_stream_id", "stream_id", unique=True),
     )
 
     id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    stream_position: Mapped[int] = mapped_column(BigInteger, server_default=FetchedValue())
+    stream_id: Mapped[UUID] = mapped_column(server_default=func.gen_random_uuid())
     task_id: Mapped[UUID] = mapped_column(ForeignKey("tasks.id"))
     run_id: Mapped[UUID | None]
     status: Mapped[str] = mapped_column(String(10))
