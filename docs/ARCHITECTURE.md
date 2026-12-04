@@ -27,3 +27,6 @@ The local queue implements [renewable per-run leases](decisions/006-renewable-wo
 
 ## Storage and transport
 PostgreSQL is canonical. Large artifacts stay outside JSONB, with references and checksums. Live observation uses a snapshot and resumable HTTP pull with commit-safe opaque cursors, reconnect and stale handling. Consider SSE for a future one-way push transport if it meets operational needs. Only sanitized metadata reaches wallpaper clients; separate read-only credentials from worker and management privileges.
+
+## Phase 6 topology refinement (proposal)
+The GCP-first future paragraph above is historical; prefer mini-PC as initial single Control Plane and desktop on-demand, with GCP optional after approval. See PHASE6_DISTRIBUTED_OPERATIONS.md. Existing local defaults remain unchanged.

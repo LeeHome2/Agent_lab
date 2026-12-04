@@ -16,3 +16,6 @@ Read [current state](docs/CURRENT_STATE.md), [roadmap](docs/ROADMAP.md), and [ar
 
 ## Current visualization refinement
 Read [dual-monitor specification](docs/DUAL_MONITOR_WALLPAPER.md) and [Codex handoff](docs/CODEX_DUAL_MONITOR_HANDOFF.md). Preserve Phase 4; gallery-only work must not rewrite backend. Phase 5 live sync/security gates still apply.
+
+## Phase 6 proposed plan
+Read docs/CODEX_PHASE6_HANDOFF.md and linked Phase 6 plans. Local synthetic tests only until network/hardware deployment approved. Preserve loopback defaults and Phase 5 evidence.

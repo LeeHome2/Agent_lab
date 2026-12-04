@@ -1,5 +1,8 @@
 # Current state — 2026-12-04
 
+## Phase 6 planning
+Detailed proposed implementation and acceptance gates are recorded in CODEX_PHASE6_HANDOFF.md and PHASE6_DISTRIBUTED_OPERATIONS.md. No new runtime implementation or tests in this documentation change. Phase 5 evidence below remains the baseline. Hardware availability, budget and remote access approval pending.
+
 ## Phase 5 / W5 — Core state, event replay and renewable leases
 
 Phase 5 local gates verified on `phase5/core-scene-rest`. Both wallpaper packages can opt in

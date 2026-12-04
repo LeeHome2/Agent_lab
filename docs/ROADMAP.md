@@ -21,3 +21,6 @@ Read VERIFICATION.md before declaring completion. Update CURRENT_STATE.md and co
 
 ## Dual-monitor refinement
 W0–W3 are implemented from the [Codex handoff](CODEX_DUAL_MONITOR_HANDOFF.md). Continue W4 with monitor-specific automatic pause/resume and the [resource comparison](GALLERY_ASSET_GUIDE.md#performance-comparison) on the actual host. The first W5 increment provides the [Core REST snapshot](SCENE_SNAPSHOT.md). The local queue and HTTP Worker now support [renewable per-run leases](decisions/006-renewable-worker-leases.md). [Commit-ordered HTTP replay](decisions/007-commit-ordered-scene-events.md) and one-at-a-time native live-mode verification are complete. Simultaneous native live placement and the W4 resource benchmark remain follow-ups. The [specification](DUAL_MONITOR_WALLPAPER.md), [ADR 005](decisions/005-dual-monitor-gallery.md) and [current state](CURRENT_STATE.md) record the split design and observed results.
+
+## Phase 6 detailed proposal
+See [handoff](CODEX_PHASE6_HANDOFF.md), [distributed operations](PHASE6_DISTRIBUTED_OPERATIONS.md), [budget](RESOURCE_BUDGET_POLICY.md), [security](PHASE6_SECURITY_GATES.md), [expanded plan](MASTER_OPERATING_PLAN.md). Local-first mini-PC candidate; no deployment approval implied. Phase 6 gates pending.
