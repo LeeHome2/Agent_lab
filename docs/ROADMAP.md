@@ -15,6 +15,6 @@ This supersedes the earlier Data Science-first order. Each phase is a gated mile
 | 9 | ISO / Stock and other projects | Independent adapters; no changes to existing repos without approval |
 
 ## Next actionable milestone
-Phase 4 — Wallpaper Engine compatibility. Import the production `wallpaper/dist/` build in the actual Windows host. Verify relative assets, rendering, multiple resolutions, pause and resume, multi-display behavior, and hardware performance. Keep the existing management console and Phase 1 backend. Record the host, test conditions, and observed limitations in [CURRENT_STATE.md](CURRENT_STATE.md).
+Phase 5 — Connect Agent Core and harden contracts. Start with the existing Compose and PostgreSQL integration baseline. Add a read-only REST adapter for the wallpaper and retain the mock source. Define versioned events, consistent snapshots and reconnect behavior before adding streaming. Verify heartbeats, lease renewal and rejection of late results before integrating long-running workers. The [current state](CURRENT_STATE.md) records the completed Windows desktop checks and the separate pop-out limitation.
 
 Read VERIFICATION.md before declaring completion. Update CURRENT_STATE.md and commit changes in small units.

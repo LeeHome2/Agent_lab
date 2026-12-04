@@ -1,20 +1,27 @@
-# Current state — 2026-12-03
+# Current state — 2026-12-04
 
 ## Phase 4 — Wallpaper Engine compatibility
 
-Implementation and local verification on `phase4/wallpaper-engine`. The multi-display and native desktop pause checks remain open. [ADR 004](decisions/004-wallpaper-engine-playback.md) records the host adapter and the decision to reuse the portable Vite build.
+Completed on the Windows desktop on `phase4/wallpaper-engine`. [ADR 004](decisions/004-wallpaper-engine-playback.md) records the host adapter and the decision to reuse the portable Vite build.
 
 | Check | Result |
 | --- | --- |
 | Type check, unit tests and build | `npm run typecheck`, `npm test` and `npm run build` passed. Ten unit tests include host settings delivered before subscription, subscriber cleanup and FPS validation. The existing bundle size warning remains. |
 | Native import and relative assets | Imported the production HTML into Wallpaper Engine 2.8.52 on Windows. Its copy of the HTML, CSS and JS matched the build by hash. The imported scene showed all four rooms, three agents and changing mock states. |
 | Native resolutions and GPU | The 1149×994 editor preview and named 1280×720 and 1600×900 test windows rendered on an NVIDIA RTX 3070 Ti using ANGLE/D3D11. A temporary probe counted roughly 20 WebGL color clears per second at the editor's 60 FPS host setting and roughly 15 per second at the pop-outs' 15 FPS host setting. These are short render counts rather than GPU utilization or long-running metrics. The test windows ran successfully one at a time across two 2560×1440 displays. |
-| Native pause and resume | In the 1600×900 pop-out, the on-screen Pause held the scene and mock activity with zero WebGL color clears per second. Resume restored roughly 15 clears per second. The engine-wide pause command produced no observable callback or freeze in the pop-out. The desktop application-rule path remains unverified. |
+| Native pause and resume | In the 1600×900 pop-out, the on-screen Pause held the scene and mock activity with zero WebGL color clears per second. Resume restored roughly 15 clears per second. The engine-wide pause command produced no observable callback or freeze in the pop-out. See the desktop follow-up below for application-rule testing. |
 | Browser callbacks and responsive layout | Windows Chrome with SwiftShader, using the production output over loopback. Calling the documented host callbacks produced 28 WebGL color clears in 1.5 seconds at the 20 FPS cap, 12 at 8 FPS and zero during host pause. Host resume respected a manual pause. Four viewport sizes passed without clipped labels or horizontal overflow (1024×768, 1920×1080, 2560×1080 and 2560×1440). Requests stayed local. |
-| Simultaneous displays | Opening two native test windows left one black. The same build rendered on each display in isolation. Native desktop per-monitor, duplicate and span modes still need validation. The temporary probe was removed from the imported project. |
+| Simultaneous displays | Opening two native test windows left one black. The same build rendered on each display in isolation. See the desktop follow-up below for per-monitor, duplicate and span results. The temporary probe was removed from the imported project. |
 | Backend | `docker compose config --quiet` passed. Docker Desktop's Linux engine pipe was unavailable, so the existing Compose and PostgreSQL integration suite could not be rerun. The backend, Alembic migrations, Compose and backend tests match the Phase 3 baseline. The last verified backend run is recorded under Phase 2 below. |
 
-Next action is to retest desktop per-display and duplicate/span behavior plus OS-driven pause/resume with a known restoration profile. Then record the remaining host results and advance to Phase 5.
+### Windows desktop follow-up — 2026-12-04
+
+- Verified Wallpaper Engine 2.8.52 on two 2560×1440 displays with the same production assets used for the editor and pop-out tests. Span mode rendered a 5120×1440 viewport at roughly 15 WebGL color clears per second. Duplicate mode produced two active 2560×1440 renderers. Both display slots were then assigned the wallpaper in per-display mode, with two renderers reporting independently.
+- With the existing rule to pause each monitor when another app is maximized, maximizing a local Chrome test window generated a native `setPaused(true)` callback. Restoring the window after approximately 12 seconds generated `setPaused(false)`. The affected renderer recorded zero additional WebGL color clears and held its mock states over that interval. It resumed at about 15 clears per second, while the other renderer had continued to update. The engine-wide pause/play commands also delivered native callbacks to the active renderer.
+- The earlier one-black-window result was observed in the simultaneous pop-out test. The desktop run checked active renderers, layout mode and playback behavior through the host UI and temporary loopback instrumentation. It did not diagnose the pop-out behavior or profile resource use across other hardware or mixed HDR configurations.
+- Restored the original desktop profile after testing. The imported HTML was restored and verified against the production build by hash. Re-ran type checking, all 10 unit tests, the production build and Compose configuration. Docker Desktop's Linux engine was unavailable for a fresh integration test run.
+
+**Next** is Phase 5. Verify the backend baseline, then connect the wallpaper through a read-only REST adapter while retaining the mock source. Define the event and reconnect contracts, and implement renewable leases with heartbeats and ownership checks before connecting long-running workers.
 
 ## Phase 3 — Character states and animations
 
