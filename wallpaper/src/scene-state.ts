@@ -22,6 +22,8 @@ export interface SceneAgent {
   readonly label: string
   readonly roomId: RoomId
   readonly status: ActivityStatus
+  readonly projectId?: string
+  readonly galleryId?: string
   readonly taskId?: string
   readonly runId?: string
   readonly activity?: string
@@ -32,6 +34,7 @@ export interface SceneSnapshot {
   readonly schemaVersion: 1
   readonly source: 'mock' | 'live'
   readonly connection: 'connected' | 'disconnected' | 'stale'
+  readonly observedAt?: string
   readonly agents: readonly SceneAgent[]
 }
 

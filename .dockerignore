@@ -3,3 +3,6 @@
 .env
 **/__pycache__
 .pytest_cache
+wallpaper/node_modules
+wallpaper/dist
+wallpaper/.test-dist

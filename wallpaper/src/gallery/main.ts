@@ -1,4 +1,5 @@
 import { createMockDataSource } from '../mock-scene'
+import { createRestDataSource } from '../rest-scene'
 import { installWallpaperHost } from '../wallpaper-host'
 import manifestData from './gallery-manifest.json'
 import { parseGalleryManifest } from './manifest'
@@ -8,7 +9,7 @@ import './styles.css'
 
 const host = installWallpaperHost(window)
 const manifest = parseGalleryManifest(manifestData)
-const useMock = new URLSearchParams(location.search).get('status') === 'mock'
+const statusMode = new URLSearchParams(location.search).get('status')
 
 if (manifest) {
   const installation = document.querySelector<HTMLElement>('.installation')!
@@ -28,7 +29,7 @@ if (manifest) {
   })
   art.src = new URL(manifest.background, document.baseURI).href
 
-  if (useMock) {
+  if (statusMode === 'mock' || statusMode === 'live') {
     const layer = document.querySelector<HTMLElement>('.marks')!
     const sourceLabel = document.querySelector<HTMLElement>('.source')!
     sourceLabel.hidden = layer.hidden = false
@@ -64,8 +65,9 @@ if (manifest) {
       return [lab.id, { chip, label: lab.label }] as const
     }))
     const mockProjects = new Map([['atlas', 'mock-iso'], ['relay', 'mock-security'], ['nova', 'mock-core']])
-    const source = createMockDataSource()
+    const source = statusMode === 'live' ? createRestDataSource() : createMockDataSource()
     const render = (snapshot: ReturnType<typeof source.getSnapshot>) => {
+      if (statusMode === 'live') sourceLabel.textContent = 'Core status · ' + snapshot.connection
       for (const { id, status, label } of selectGalleryPresentation(manifest, snapshot, mockProjects)) {
         const { chip, label: lab } = chips.get(id)!
         chip.dataset.status = status

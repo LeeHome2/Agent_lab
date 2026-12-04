@@ -1,7 +1,7 @@
 # Architecture — v3.2
 
 ## Current baseline
-The existing FastAPI app, PostgreSQL queue, Alembic migrations, Mock Worker, HTTP queue protocol and /console/ remain the source of execution truth. See CURRENT_STATE.md for verified scope. The console currently polls REST; no streaming endpoint exists.
+The existing FastAPI app, PostgreSQL queue, Alembic migrations, Mock Worker, HTTP queue protocol and /console/ remain the source of execution truth. See CURRENT_STATE.md for verified scope. The console polls REST. Both wallpaper renderers can opt in to the same [read-only Core snapshot](SCENE_SNAPSHOT.md) over the API's loopback origin. There is currently no streaming endpoint.
 
 ## Target boundaries
 ```mermaid
@@ -14,8 +14,10 @@ flowchart TD
   API --> Adapter["Read-only wallpaper data adapter"]
   Mock["Deterministic synthetic fixture"] --> Adapter
   Adapter --> Store["Normalized scene state"]
+  Store --> Gallery["2D gallery"]
   Store --> Scene["R3F isometric renderer"]
-  Scene --> Browser["Browser / Wallpaper Engine"]
+  Gallery --> Browser["Browser / Wallpaper Engine"]
+  Scene --> Browser
 ```
 
 Phase 2 builds a standalone static frontend under wallpaper/ using React, TypeScript, Vite, Three.js, React Three Fiber, Drei and a small Zustand store if useful. Use a data-source interface independent of renderer; implement deterministic mock first. An API adapter can be stubbed with a typed contract until the integration phase. No fake claims of live execution. Use primitive meshes and fixed camera, reusable room components, shared materials, minimal overlays. Build relative assets with Vite base './'; no required external CDN. Test supported WebGL in the actual wallpaper host before claiming compatibility. Provide bounded render rate, reduced motion, pause/resume and resize handling; Wallpaper Engine-specific hooks are optional until tested.

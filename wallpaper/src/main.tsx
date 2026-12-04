@@ -2,6 +2,7 @@ import { Component, StrictMode, useEffect, useState, useSyncExternalStore } from
 import type { ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { createMockDataSource } from './mock-scene'
+import { createRestDataSource } from './rest-scene'
 import { LabScene } from './scene/lab-scene'
 import type { MotionMode } from './character-motion'
 import { presentStatus, roomLabels } from './scene-state'
@@ -9,6 +10,7 @@ import { installWallpaperHost } from './wallpaper-host'
 import './styles.css'
 
 const host = installWallpaperHost(window)
+const useCore = new URLSearchParams(location.search).get('status') === 'live'
 
 function useReducedMotion() {
   const query = '(prefers-reduced-motion: reduce)'
@@ -43,14 +45,14 @@ class SceneBoundary extends Component<{ children: ReactNode }, { failed: boolean
 
   render() {
     if (this.state.failed) {
-      return <p className="scene-fallback">The 3D scene could not start. The simulated activity is still shown below.</p>
+      return <p className="scene-fallback">The 3D scene could not start. Activity is shown below.</p>
     }
     return this.props.children
   }
 }
 
 function App() {
-  const [source] = useState(createMockDataSource)
+  const [source] = useState(useCore ? createRestDataSource : createMockDataSource)
   const [snapshot, setSnapshot] = useState(source.getSnapshot)
   const [paused, setPaused] = useState(false)
   const [selectedId, selectAgent] = useState<string>()
@@ -77,7 +79,7 @@ function App() {
           </div>
         </div>
         <div className="tools">
-          <span className="mode"><i aria-hidden="true" /> Mock simulation · {snapshot.connection}</span>
+          <span className="mode"><i aria-hidden="true" /> {useCore ? 'Core status' : 'Mock simulation'} · {snapshot.connection}</span>
           <button className="playback" type="button" onClick={() => setPaused((current) => !current)}>
             <span className={paused ? 'play-icon' : 'pause-icon'} aria-hidden="true" />
             {paused ? 'Resume' : 'Pause'}
@@ -91,7 +93,7 @@ function App() {
         </SceneBoundary>
       </section>
 
-      <section className="activity" aria-label="Simulated agent activity">
+      <section className="activity" aria-label="Agent activity">
         {selected && selectedStatus && (
           <div className="agent-detail" id="agent-detail">
             <strong>{selected.label}</strong>
@@ -100,6 +102,9 @@ function App() {
             {selected.taskId && <span>Task {selected.taskId}</span>}
             {selected.runId && <span>Run {selected.runId}</span>}
           </div>
+        )}
+        {useCore && snapshot.connection === 'connected' && snapshot.agents.length === 0 && (
+          <p>No projects are configured for the wallpaper.</p>
         )}
         <ul className="agents">
           {snapshot.agents.map((agent) => {

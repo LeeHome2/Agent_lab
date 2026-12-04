@@ -39,6 +39,7 @@ services:
     environment:
       <<: *app-environment
       WORKER_API_TOKEN: ${WORKER_API_TOKEN:-}
+      SCENE_PROJECTS: ${SCENE_PROJECTS:-[]}
     depends_on: *app-dependencies
     ports:
       - "127.0.0.1:8000:8000"

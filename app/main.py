@@ -3,7 +3,7 @@ from pathlib import Path
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import Depends, FastAPI, HTTPException, Query
+from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
 from fastapi.responses import StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import func, select, true, tuple_
@@ -14,6 +14,7 @@ from app.db import get_sessions
 from app.exports import stream_task_csv
 from app.models import Event, Project, Run, Status, Task
 from app.queue import MAX_ATTEMPTS, transition
+from app.scene import SceneState, configured_scene_projects, read_scene
 from app.schemas import (
     EventOut, ProjectIn, ProjectOut, ProjectPage, RetryIn, RunOut, TaskIn, TaskOut,
     TaskPage, TaskSummary,
@@ -23,6 +24,9 @@ from app.worker_api import router as worker_router
 app = FastAPI(title="Agent Living Lab")
 app.include_router(worker_router)
 app.mount("/console", StaticFiles(directory=Path(__file__).with_name("console"), html=True), name="console")
+wallpaper_dist = Path(__file__).resolve().parents[1] / "wallpaper_dist"
+if wallpaper_dist.is_dir():
+    app.mount("/wallpaper", StaticFiles(directory=wallpaper_dist, html=True), name="wallpaper")
 
 
 def get_db() -> Iterator[Session]:
@@ -54,6 +58,22 @@ def health(db: Database):
     except SQLAlchemyError as exc:
         raise HTTPException(status_code=503, detail="Database unavailable") from exc
     return {"status": "ok"}
+
+
+@app.get("/scene/snapshot", response_model=SceneState, response_model_exclude_none=True)
+def get_scene_snapshot(request: Request, response: Response, db: Database):
+    if request.url.hostname not in {"localhost", "127.0.0.1", "::1"}:
+        raise HTTPException(status_code=403, detail="Scene API requires a loopback host")
+    try:
+        projects = configured_scene_projects()
+    except ValueError as exc:
+        raise HTTPException(status_code=503, detail="Scene configuration unavailable") from exc
+    try:
+        snapshot = read_scene(db, projects)
+    except SQLAlchemyError as exc:
+        raise HTTPException(status_code=503, detail="Database unavailable") from exc
+    response.headers["Cache-Control"] = "no-store"
+    return snapshot
 
 
 @app.post("/projects", response_model=ProjectOut, status_code=201)

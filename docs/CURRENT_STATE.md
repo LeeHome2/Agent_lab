@@ -1,5 +1,22 @@
 # Current state — 2026-12-04
 
+## Phase 5 / W5 — Core REST snapshot
+
+Implemented on `phase5/core-scene-rest`. Both wallpaper packages can opt in
+to the same authoritative [Core snapshot](SCENE_SNAPSHOT.md) through the
+local API origin. The gallery art and right mock remain their packaged
+defaults. Project slots use an explicit display allowlist and need no
+database migration. The renderer-neutral adapter owns polling, stale and
+disconnected states, pause, and reconnect.
+
+| Check | Result |
+| --- | --- |
+| Pre-change baseline | Isolated Compose build and health checks, PostgreSQL integration tests (22 passed), and `alembic check` passed. |
+| With snapshot | Isolated Compose build and health checks, PostgreSQL integration tests (24 passed), and `alembic check` passed. |
+| Wallpaper | Typecheck, 18 unit tests, production build and three independent package checks passed. |
+| Chrome smoke | Both production packages used the same PostgreSQL-backed API in a loopback browser session. One Mock task drove idle, working and completed UI states. The existing task history recorded queued, running and completed. Browser offline/online produced stale, disconnected and restored completed states in both views. Default gallery art and right Mock mode also loaded. |
+| Pending | Commit-ordered typed event replay, renewable Worker leases, and native Wallpaper Engine live-mode validation. |
+
 ## Dual-monitor wallpaper — 2026-12-04
 
 Implementation on `feature/dual-monitor-gallery` at `d358da682fdd2a10a95bf107397cbc055c9fa9b4`, based on the approved design commit `e0d7be9`. W0–W3 are complete. W4 has desktop layout and render evidence, with native pause/restart and the controlled resource benchmark still open.
@@ -12,7 +29,7 @@ Implementation on `feature/dual-monitor-gallery` at `d358da682fdd2a10a95bf107397
 | W3 authoring | Added the [Blender guide](GALLERY_ASSET_GUIDE.md) and manifest example. Blender 4.4.3 rendered one original Core / Meta installation at 1280×720, using Cycles CPU and 16 samples. The study and Blender master are held locally for review. The runtime gallery still uses the original placeholder. |
 | W4 Windows desktop | On Wallpaper Engine 2.8.52, installed separate local test copies on two 2560×1440 displays. The left loaded its local art with zero WebGL clears observed. The right reported three labels and about 15 clears per second during active playback. The native right renderer received a pause callback and recorded zero clears on its first paused launch. Maximizing/restoring the test window did not reproduce a full pause/resume cycle for the split layout. Temporary instrumentation was removed and the prior desktop profile restored. |
 | Pending | Retest monitor-specific native automatic pause and resume on the split layout. Run the controlled resource comparison against static, prior span, and right-only cases. Measure CPU, GPU utilization, dedicated/shared VRAM and RAM rather than inferring savings from frame counts. Final gallery art remains subject to review. |
-| W5 / backend | No backend or database changes. Backend regression execution follows the Phase 5 baseline. Real project selection, shared authoritative state, REST and reconnect remain W5 work. |
+| W5 / backend | Both packages now share the read-only Core REST contract. See the Phase 5 update above. |
 
 ## Phase 4 — Wallpaper Engine compatibility
 
@@ -35,7 +52,7 @@ Completed on the Windows desktop on `phase4/wallpaper-engine`. [ADR 004](decisio
 - The earlier one-black-window result was observed in the simultaneous pop-out test. The desktop run checked active renderers, layout mode and playback behavior through the host UI and temporary loopback instrumentation. It did not diagnose the pop-out behavior or profile resource use across other hardware or mixed HDR configurations.
 - Restored the original desktop profile after testing. The imported HTML was restored and verified against the production build by hash. Re-ran type checking, all 10 unit tests, the production build and Compose configuration. Docker Desktop's Linux engine was unavailable for a fresh integration test run.
 
-**Next** is Phase 5. Verify the backend baseline, then connect the wallpaper through a read-only REST adapter while retaining the mock source. Define the event and reconnect contracts, and implement renewable leases with heartbeats and ownership checks before connecting long-running workers.
+**Next in Phase 5** is typed event replay and renewable leases with heartbeats and ownership checks before connecting long-running workers.
 
 ## Phase 3 — Character states and animations
 

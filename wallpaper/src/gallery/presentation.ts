@@ -24,8 +24,11 @@ export function selectGalleryPresentation(manifest: GalleryManifest, snapshot: S
   return manifest.labs.map((lab) => {
     let status: GalleryStatus = 'unknown'
     for (const agent of snapshot.agents) {
-      const project = projects.get(agent.id)
-      if (project === undefined || !lab.projectIds.includes(project)) continue
+      const project = snapshot.source === 'live' ? agent.projectId : projects.get(agent.id)
+      const matches = snapshot.source === 'live' && agent.galleryId !== undefined
+        ? agent.galleryId === lab.id
+        : project !== undefined && lab.projectIds.includes(project)
+      if (!matches) continue
       const candidate = activity[agent.status]
       if (status === 'unknown' || priority[candidate] > priority[status] ||
           (candidate === 'cancelled' && status === 'idle')) status = candidate

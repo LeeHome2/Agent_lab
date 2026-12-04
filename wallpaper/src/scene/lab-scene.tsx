@@ -40,9 +40,9 @@ function FramePacer({ animated, fps }: { animated: boolean; fps: number }) {
   return null
 }
 
-function agentPosition(agent: SceneAgent): Vec3 {
+function agentPosition(agent: SceneAgent, index: number): Vec3 {
   const [x, z] = roomPositions[agent.roomId]
-  const [dx, dz] = positions[agent.id] ?? [0, 0]
+  const [dx, dz] = positions[agent.id] ?? [(index % 4 - 1.5) * 0.92, Math.floor(index / 4) * 0.92 - 0.25]
   return [x + dx, 0.07, z + dz]
 }
 
@@ -76,17 +76,23 @@ const rooms = Object.keys(roomLabels) as RoomId[]
 
 export function LabScene({ snapshot, motion, fps }: { snapshot: SceneSnapshot; motion: MotionMode; fps: number }) {
   const layer = useRef<HTMLDivElement>(null)
-  const anchors = useMemo(() => {
+  const { anchors, characterPositions } = useMemo(() => {
+    const counts = new Map<RoomId, number>()
+    const characterPositions = new Map<string, Vec3>()
     const map = new Map<string, Vec3>()
     for (const room of rooms) {
       const [x, z] = roomPositions[room]
       map.set('room:' + room, [x + 0.94, 0.12, z + 1.99])
     }
     for (const agent of snapshot.agents) {
-      const [x, y, z] = agentPosition(agent)
+      const index = counts.get(agent.roomId) ?? 0
+      counts.set(agent.roomId, index + 1)
+      const position = agentPosition(agent, index)
+      characterPositions.set(agent.id, position)
+      const [x, y, z] = position
       map.set('agent:' + agent.id, [x, y + 1.43, z + 0.03])
     }
-    return map
+    return { anchors: map, characterPositions }
   }, [snapshot.agents])
 
   return (
@@ -94,7 +100,7 @@ export function LabScene({ snapshot, motion, fps }: { snapshot: SceneSnapshot; m
       <Canvas orthographic frameloop="demand" dpr={[1, 1.5]}
         gl={{ antialias: true, powerPreference: 'low-power' }}
         camera={{ position: [13, 11, 15], near: 0.1, far: 70 }}
-        fallback={<p className="scene-fallback">WebGL is unavailable. The simulated activity is shown below.</p>}>
+        fallback={<p className="scene-fallback">WebGL is unavailable. Activity is shown below.</p>}>
         <SceneCamera />
         <FramePacer animated={motion === 'animated'} fps={fps} />
         <ProjectLabels layer={layer} anchors={anchors} />
@@ -108,7 +114,7 @@ export function LabScene({ snapshot, motion, fps }: { snapshot: SceneSnapshot; m
         <ServerRoom />
         <LoungeRoom />
         {snapshot.agents.map((agent) => (
-          <Character key={agent.id} id={agent.id} position={agentPosition(agent)}
+          <Character key={agent.id} id={agent.id} position={characterPositions.get(agent.id)!}
             status={presentStatus(snapshot.connection, agent).status} mode={motion} />
         ))}
       </Canvas>
