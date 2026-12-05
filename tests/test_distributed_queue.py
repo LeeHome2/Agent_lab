@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 
 from app.models import Run, WorkerProject
+from app.provider_probe_worker import run_once
 from app.queue import PostgresQueue
 from app.recover_workers import prepare_restored_database
 from app.worker_gateway import app, get_db
@@ -99,6 +100,45 @@ def test_two_nodes_claim_idempotently_and_respect_project_and_ownership(client, 
         "queued", "running", "completed",
     ]
     assert client.get("/workers/overview").json()["nodes"]
+
+
+def test_local_provider_probe_has_a_project_scoped_queue_and_only_records_synthetic_evidence(
+    client, gateway, database,
+):
+    sessions = database[0]
+    pilot = project(client, "Local provider probe")
+    other = project(client, "Another provider project")
+    _, mock_node = node(sessions, pilot)
+    response = client.post(f"/projects/{pilot}/tasks", json={
+        "title": "Local canary",
+        "required_capability": "provider_probe",
+        "payload": {"fail": True, "provider": "claude", "binary": "ignored-test-value"},
+    })
+    assert response.status_code == 201
+    task_id = response.json()["id"]
+    assert response.json()["status"] == "queued"
+    assert client.get(f"/tasks/{task_id}/routing").json() == {
+        "required_capability": "provider_probe", "waiting_reason": "awaiting_local_probe",
+    }
+
+    queue = PostgresQueue(sessions)
+    assert queue.claim("legacy") is None
+    assert gateway.post(BASE + "/claim", json=claim_request(), headers=mock_node).status_code == 204
+    assert run_once(queue, UUID(other)) is None
+
+    evidence = run_once(queue, UUID(pilot))
+    assert evidence is not None and evidence.failure is None
+    assert run_once(queue, UUID(pilot)) is None
+    assert client.get(f"/tasks/{task_id}").json()["status"] == "completed"
+    run, = client.get(f"/tasks/{task_id}/runs").json()
+    assert run["status"] == "completed" and run["worker_id"] == "local-provider-probe"
+    assert run["result"] == {
+        "provider": "codex", "failure": None, "synthetic": True, "startup_warning_count": 0,
+    }
+    events = client.get(f"/tasks/{task_id}/events").json()
+    assert [(event["status"], event["run_id"]) for event in events] == [
+        ("queued", None), ("running", run["id"]), ("completed", run["id"]),
+    ]
 
 
 def test_expiry_requeues_distributed_work_and_never_falls_back_to_legacy(client, gateway, database):

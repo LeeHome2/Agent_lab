@@ -49,7 +49,7 @@ class TaskIn(BaseModel):
 
     title: str = Field(min_length=1, max_length=200)
     payload: MockPayload = Field(default_factory=MockPayload)
-    required_capability: Literal["mock"] | None = None
+    required_capability: Literal["mock", "provider_probe"] | None = None
 
 
 class TaskOut(BaseModel):

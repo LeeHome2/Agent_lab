@@ -1,5 +1,31 @@
 # Current state — 2026-12-05
 
+## Phase 7D — local queue with a synthetic Codex fixture
+
+The project-scoped one-shot Worker claims only `provider_probe` tasks.
+The existing Mock Workers continue to claim their own routes. The
+PostgreSQL smoke verified a completed Task, one Run with synthetic
+evidence, and queued, running, and completed Events. Alembic revision
+0011 widens the existing capability check. See
+[ADR 012](decisions/012-local-synthetic-provider-queue.md) and the
+[local smoke commands](PROVIDER_ADAPTER_PLAN.md#phase-7d-local-queue-smoke).
+
+- The isolated Compose build, `/health`, and `alembic check` passed.
+  The API was published on loopback and PostgreSQL had no published port.
+- PostgreSQL pytest passed 58 tests with one Windows-only skip and an
+  existing Starlette/httpx deprecation warning. The focused Windows run
+  passed 21 tests, including the Job Object assignment failure case.
+- The separate Windows MXC check confirmed workspace write access while
+  blocking reads and writes to a sibling sentinel, access to the test
+  loopback listener, and inheritance of a synthetic parent marker.
+  The unrestricted control verified that those test resources were reachable.
+
+Next gate: verify network and credential scope in the intended live
+launch configuration, then obtain approval for one supervised
+queue-backed Codex request. The Windows check used an offline profile
+and synthetic values. Current queue execution uses the bundled fixture
+and has no provider credentials or live dispatch code.
+
 ## Phase 7C — process tree and lease supervision
 
 The synthetic launcher now waits for containment before starting. Windows

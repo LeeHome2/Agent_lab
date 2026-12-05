@@ -5,7 +5,7 @@ from sqlalchemy import exists, func, select
 from sqlalchemy.orm import Session
 
 from app.models import Run, Status, Task, WorkerCredential, WorkerNode, WorkerProject
-from app.queue import LEASE_DURATION, LEASE_EXPIRED_ERROR, PostgresQueue, lease_deadline, start_run
+from app.queue import LEASE_DURATION, LEASE_EXPIRED_ERROR, PROVIDER_PROBE, PostgresQueue, lease_deadline, start_run
 from app.worker_queue import Claim, QueueUnavailable
 
 OFFLINE_AFTER = timedelta(seconds=45)
@@ -76,6 +76,8 @@ def routing_status(session: Session, task: Task) -> dict:
     capability = task.required_capability
     if capability is None or task.status != Status.QUEUED:
         return {"required_capability": capability, "waiting_reason": None}
+    if capability == PROVIDER_PROBE:
+        return {"required_capability": capability, "waiting_reason": "awaiting_local_probe"}
     now = database_time(session)
     eligible = (
         select(WorkerNode.last_seen_at)
@@ -101,7 +103,7 @@ def operational_status(session: Session) -> dict:
     now = database_time(session)
     rows = session.execute(select(WorkerNode.id, WorkerNode.last_seen_at, WorkerNode.disabled_at)).all()
     oldest = session.scalar(select(func.min(Task.updated_at)).where(
-        Task.status == Status.QUEUED, Task.required_capability.is_not(None),
+        Task.status == Status.QUEUED, Task.required_capability == MOCK,
     ))
     recovered = session.scalar(select(func.count()).select_from(Run).where(
         Run.node_id.is_not(None), Run.error == LEASE_EXPIRED_ERROR,

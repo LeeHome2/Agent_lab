@@ -2,8 +2,9 @@
 
 The supervised Seoul pilot verified the distributed Mock path. Phase 7A
 adds a local canary contract for official Codex and Claude Code outputs.
-It is callable through the Python CLI. The current Task API, queue and
-Worker continue to use the Mock capability.
+It is callable through the Python CLI. Mock tasks keep their original
+queue routes. Phase 7D adds a separate local route for the fixed synthetic
+Codex fixture.
 
 ## CLI and authentication baseline
 
@@ -70,6 +71,29 @@ queue renewal. The process-tree tests use a real Windows child process.
 The PostgreSQL tests cover the original lease deadline, transient transport
 failure, persistent outage and cancellation while a synthetic process runs.
 
+## Phase 7D local queue smoke
+
+Use a disposable local Compose project and set `$base` to its loopback
+API URL. The standard local binding is `http://127.0.0.1:8000`.
+
+```powershell
+$base = 'http://127.0.0.1:8000'
+$project = Invoke-RestMethod -Method Post -Uri "$base/projects" -ContentType 'application/json' -Body '{"name":"Synthetic provider smoke"}'
+$task = Invoke-RestMethod -Method Post -Uri "$base/projects/$($project.id)/tasks" -ContentType 'application/json' -Body '{"title":"Codex-shaped fixture","required_capability":"provider_probe"}'
+Invoke-RestMethod -Uri "$base/tasks/$($task.id)/routing"
+docker compose exec -T api python -m app.provider_probe_worker --project $project.id
+Invoke-RestMethod -Uri "$base/tasks/$($task.id)"
+Invoke-RestMethod -Uri "$base/tasks/$($task.id)/runs"
+Invoke-RestMethod -Uri "$base/tasks/$($task.id)/events"
+```
+
+The queued routing status is `awaiting_local_probe`. Expect a completed
+Task, one completed Run with `synthetic: true`, and three Events in
+queued, running, and completed order. When using an isolated project
+or Compose override, use the same Compose arguments for `exec` as
+for `up`. Details of the separate Windows isolation check are in
+[ADR 012](decisions/012-local-synthetic-provider-queue.md).
+
 ## Gate before a live provider canary
 
 1. Approve one provider, one synthetic input, the supported authentication
@@ -87,7 +111,7 @@ failure, persistent outage and cancellation while a synthetic process runs.
 4. The first live result must satisfy the same schema and nonce check.
    Verify a rejection or timeout path and inspect only allowlisted outcome
    metadata. An exit code alone never marks a Task completed.
-5. Connect the adapter to the local queue only after the pilot and approval
-   gates pass. Choose an explicit Task capability and authorization
-   boundary before any cloud or unattended routing. Leave the Task, Run
-   and replay contracts compatible. [ADR 010](decisions/010-provider-canary-evidence.md)
+5. Enable live dispatch from the local queue only after the pilot and
+   approval gates pass. Choose an explicit authorization boundary before
+   any cloud or unattended routing. Leave the Task, Run and replay
+   contracts compatible. [ADR 010](decisions/010-provider-canary-evidence.md)

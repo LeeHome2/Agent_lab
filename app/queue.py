@@ -11,6 +11,7 @@ from app.worker_queue import Claim, LeaseExpired, QueueUnavailable, RunCancelled
 
 LEASE_DURATION = timedelta(seconds=30)
 MAX_ATTEMPTS = 3
+PROVIDER_PROBE = "provider_probe"
 LEASE_EXPIRED_ERROR = "Worker execution lease expired"
 
 
@@ -39,11 +40,22 @@ class PostgresQueue:
         self.sessions = sessions
 
     def claim(self, worker_id: str, *, renewable: bool = True) -> Claim | None:
+        return self._claim(worker_id, Task.required_capability.is_(None), renewable=renewable)
+
+    def claim_probe(self, project_id: UUID) -> Claim | None:
+        return self._claim(
+            "local-provider-probe",
+            Task.required_capability == PROVIDER_PROBE,
+            Task.project_id == project_id,
+            renewable=True,
+        )
+
+    def _claim(self, worker_id: str, *filters, renewable: bool) -> Claim | None:
         with self.sessions.begin() as session:
             self.recover_expired_run(session)
             task = session.scalar(
                 select(Task)
-                .where(Task.status == Status.QUEUED, Task.required_capability.is_(None))
+                .where(Task.status == Status.QUEUED, *filters)
                 .order_by(Task.created_at, Task.id)
                 .with_for_update(skip_locked=True)
                 .limit(1)
