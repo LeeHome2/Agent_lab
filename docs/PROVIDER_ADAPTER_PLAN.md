@@ -62,6 +62,14 @@ not retain provider text, and the final-message file was deleted with its
 temporary workspace. [Codex output reference](https://learn.chatgpt.com/docs/non-interactive-mode#make-output-machine-readable) ·
 [Codex JSONL warning handling](https://github.com/openai/codex/blob/main/codex-rs/exec/src/event_processor_with_jsonl_output.rs)
 
+## Phase 7C process supervision
+
+The [supervision decision](decisions/011-process-tree-and-lease-supervision.md)
+records the Windows Job Object, Linux fixture process group and independent
+queue renewal. The process-tree tests use a real Windows child process.
+The PostgreSQL tests cover the original lease deadline, transient transport
+failure, persistent outage and cancellation while a synthetic process runs.
+
 ## Gate before a live provider canary
 
 1. Approve one provider, one synthetic input, the supported authentication
@@ -71,12 +79,11 @@ temporary workspace. [Codex output reference](https://learn.chatgpt.com/docs/non
    version and lock down its configuration. Disable external connectors,
    private workspace mounts and inherited credentials beyond those needed
    for the selected CLI. Use a fresh session and least-privilege execution.
-3. Confirm operating-system containment and process-tree cleanup. Run
-   heartbeat and cancellation supervision independently from the process
-   reader, and keep the existing lease checks on result submission. The
-   synthetic probe supervises a single trusted child and samples an
-   ownership callback. It is not an operating-system security boundary
-   or a production heartbeat supervisor.
+3. Retain the verified process-tree and lease supervisor. Confirm the
+   real provider runs inside its intended filesystem and network sandbox
+   and uses bounded queue transport calls. Keep the existing lease checks
+   on result submission. The trusted canary does not establish the
+   provider's filesystem, network or credential boundaries.
 4. The first live result must satisfy the same schema and nonce check.
    Verify a rejection or timeout path and inspect only allowlisted outcome
    metadata. An exit code alone never marks a Task completed.

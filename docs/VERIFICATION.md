@@ -47,9 +47,11 @@ recovery require a separately approved pilot.
 
 Run the [provider canary](PROVIDER_ADAPTER_PLAN.md) for each provider.
 Confirm timeout, output bounds, ownership loss, malformed or incomplete
-output and challenge mismatch. Before enabling live dispatch, verify
-provider account usage, Windows child-process containment, sandbox and
-connector settings, independent lease renewal and cancellation.
+output and challenge mismatch. Run the Windows process-tree cases in
+`tests/test_probe_supervision.py` and the PostgreSQL lease cases in
+Compose. Before enabling live dispatch, verify provider account usage,
+effective sandbox and connector configuration, and bounded control-plane
+requests.
 
 ## Later gates
 Before running real providers, verify identity, authorization and approvals.

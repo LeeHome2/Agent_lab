@@ -1,5 +1,29 @@
 # Current state — 2026-12-05
 
+## Phase 7C — process tree and lease supervision
+
+The synthetic launcher now waits for containment before starting. Windows
+uses a kill-on-close Job Object and Linux uses a dedicated process group.
+The separate queue supervisor renews and checks cancellation while the
+probe is blocked. Loss of ownership stops the subprocess tree and
+prevents the probe from publishing a late result. See [ADR 011](decisions/011-process-tree-and-lease-supervision.md).
+
+- Windows Python ran 21 focused tests. The process-tree cases verified
+  descendant cleanup after normal parent exit and after ownership loss.
+  Job assignment failure left the launcher unreleased.
+- Isolated Compose build, `/health` and `alembic check` passed. The
+  PostgreSQL suite passed 57 tests with one Windows-specific case skipped
+  in Linux and checked separately on Windows.
+- A synthetic process finished after its original lease deadline when
+  renewals succeeded, despite a temporary outage. A persistent outage
+  stopped the process, blocked the late result, and allowed normal
+  recovery. A real API cancellation stopped the descendant and preserved
+  the cancelled Run.
+
+Real provider dispatch stays gated on process sandbox, credential scope,
+and bounded remote control calls. The verified code uses synthetic
+processes and keeps the existing queue routes.
+
 ## Phase 7B — supervised Codex output verification
 
 One explicitly approved Codex CLI invocation used the existing local
@@ -22,9 +46,8 @@ event shape with synthetic values. The original provider text was
 discarded with the test workspace.
 
 The supervised output check succeeded. In the isolated local Compose
-stack, `alembic check` and all 51 pytest tests passed. Queue dispatch and the Claude live canary remain separate
-milestones, with process containment and independent lease supervision
-required before dispatch.
+stack, `alembic check` and all 51 pytest tests passed. Phase 7C records
+subsequent synthetic containment and lease-supervision evidence.
 
 ## Phase 7A — local CLI provider canary
 

@@ -6,7 +6,7 @@ from typing import Literal
 
 Provider = Literal["codex", "claude"]
 Failure = Literal[
-    "process_error", "timeout", "stopped", "output_limit", "invalid_output",
+    "process_error", "containment_unavailable", "timeout", "stopped", "output_limit", "invalid_output",
     "provider_error", "unexpected_activity", "verification_failed",
     "incomplete_turn", "missing_final_message", "invalid_final_message", "inconsistent_final_message",
 ]
