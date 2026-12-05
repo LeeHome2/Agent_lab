@@ -1,5 +1,20 @@
 # Current state — 2026-12-05
 
+## Phase 9 — Tekken 8 replay Worker
+
+The replay console job is claimed by a dedicated Windows Worker through a
+project-scoped, loopback HTTP API. The operator selects a saved replay and arms
+the OBS capture. A reviewed local MP4 can be uploaded privately through the
+optional YouTube adapter. Receipts prevent automatic duplicate uploads when an
+upload outcome is unknown. See the [setup and development handoff](TEKKEN_REPLAY_WORKER.md).
+
+- Docker PostgreSQL tests passed (106 passed, one skipped) and the migration
+  check reported no schema drift. The OBS and YouTube interactions were mocked.
+- A native Windows virtual environment passed the dependency and import checks.
+  The local Lab returned a successful authenticated empty-queue response and
+  showed the configured Tekken project in the scene snapshot. Actual game
+  capture and YouTube authorization/upload are pending.
+
 ## Phase 9 — Worker observability
 
 The console reports active runs, queued work, known Worker presence, the

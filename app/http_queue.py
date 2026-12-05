@@ -9,6 +9,8 @@ from app.worker_queue import Claim, LeaseExpired, QueueUnavailable, RunCancelled
 
 
 class HttpWorkerQueue:
+    worker_path = "/worker"
+
     def __init__(self, base_url: str, token: str):
         url = urlsplit(base_url)
         if (
@@ -27,7 +29,7 @@ class HttpWorkerQueue:
 
     def claim(self, worker_id: str, *, renewable: bool = True) -> Claim | None:
         request = ClaimRequest(worker_id=worker_id, renewable_lease=renewable)
-        status, body = self._request("POST", "/worker/claim", request.model_dump_json(exclude_defaults=True))
+        status, body = self._request("POST", f"{self.worker_path}/claim", request.model_dump_json(exclude_defaults=True))
         if status == 204:
             return None
         if status != 200:
@@ -40,14 +42,14 @@ class HttpWorkerQueue:
             raise ValueError("Claim does not have a renewable lease.")
         request = HeartbeatRequest(task_id=claim.task_id, lease_token=claim.lease_token)
         status, body = self._request(
-            "POST", f"/worker/runs/{claim.run_id}/heartbeat", request.model_dump_json()
+            "POST", f"{self.worker_path}/runs/{claim.run_id}/heartbeat", request.model_dump_json()
         )
         if status != 200:
             self._raise_claim_error("heartbeat", status, body)
         return HeartbeatResponse.model_validate_json(body).lease_expires_at
 
     def is_cancelled(self, claim: Claim) -> bool:
-        path = f"/worker/runs/{claim.run_id}/cancellation?task_id={claim.task_id}"
+        path = f"{self.worker_path}/runs/{claim.run_id}/cancellation?task_id={claim.task_id}"
         status, body = self._request("GET", path)
         if status != 200:
             raise RuntimeError(f"Worker cancellation check returned HTTP {status}")
@@ -60,7 +62,7 @@ class HttpWorkerQueue:
         for attempt in range(3):
             try:
                 status, body = self._request(
-                    "POST", f"/worker/runs/{claim.run_id}/finish", request.model_dump_json(exclude_none=True)
+                    "POST", f"{self.worker_path}/runs/{claim.run_id}/finish", request.model_dump_json(exclude_none=True)
                 )
                 break
             except QueueUnavailable:

@@ -23,9 +23,11 @@ from app.schemas import (
     TaskPage, TaskSummary,
 )
 from app.worker_api import router as worker_router
+from app.tekken_api import router as tekken_router
 
 app = FastAPI(title="Agent Living Lab")
 app.include_router(worker_router)
+app.include_router(tekken_router)
 app.mount("/console", StaticFiles(directory=Path(__file__).with_name("console"), html=True), name="console")
 wallpaper_dist = Path(__file__).resolve().parents[1] / "wallpaper_dist"
 if wallpaper_dist.is_dir():

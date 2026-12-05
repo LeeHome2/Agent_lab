@@ -6,6 +6,7 @@ from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.models import Event, Run, Status, Task
+from app.tekken_contract import TEKKEN_REPLAY
 from app.worker_queue import Claim, LeaseExpired, QueueUnavailable, RunCancelled
 
 
@@ -61,6 +62,11 @@ class PostgresQueue:
         return self._claim(
             "local-tedoori-ohouse", Task.required_capability == TEDOORI_OHOUSE,
             Task.project_id == project_id, renewable=True,
+        )
+
+    def claim_tekken(self, project_id: UUID, worker_id: str) -> Claim | None:
+        return self._claim(
+            worker_id, Task.required_capability == TEKKEN_REPLAY, Task.project_id == project_id, renewable=True,
         )
 
     def claim_subscription_probe(self, project_id: UUID, task_id: UUID) -> Claim | None:

@@ -18,6 +18,7 @@ ACTIVITY = {
     "data_lab": "Data Lab experiment",
     "tedoori_ohouse": "Summer-house brief validation",
     "provider_probe": "Provider canary",
+    "tekken_replay": "Tekken 8 replay recording",
 }
 
 

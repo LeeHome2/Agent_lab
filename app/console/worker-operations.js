@@ -9,6 +9,7 @@
   const operations = {
     "Mock execution": "Mock 실행", "Data Lab experiment": "Data Lab 실험",
     "Summer-house brief validation": "여름집 사양 검증", "Provider canary": "구독 검증",
+    "Tekken 8 replay recording": "철권 8 리플레이 녹화",
   };
   const numbers = new Intl.NumberFormat("ko-KR", { maximumFractionDigits: 1 });
   let timer;

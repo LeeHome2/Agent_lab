@@ -220,6 +220,16 @@ function runRecord(run) {
     details.append(element("summary", name));
     if (run.result?.kind === "data_lab" && run.error == null) details.append(dataLabSummary(run.result));
     else if (run.result?.kind === "tedoori_ohouse" && run.error == null) details.append(ohouseSummary(run.result));
+    else if (run.result?.kind === "tekken_replay" && run.error == null) {
+      details.append(element("p", "녹화 파일 · " + run.result.recording, "record-meta"));
+      if (/^[A-Za-z0-9_-]{11}$/.test(run.result.youtube_video_id ?? "")) {
+        const video = element("a", "YouTube 비공개 영상 열기", "download-link");
+        video.href = "https://www.youtube.com/watch?v=" + run.result.youtube_video_id;
+        video.target = "_blank";
+        video.rel = "noopener";
+        details.append(video);
+      }
+    }
     else details.append(element("pre", run.error ?? JSON.stringify(run.result, null, 2)));
     item.append(details);
   }
@@ -268,6 +278,9 @@ function renderDetail(task, runs, events) {
   }
   if (task.required_capability === "tedoori_ohouse") {
     body.append(element("p", task.status === "queued" ? "로컬 오늘의집 Worker 대기 중" : "테두리 오늘의집 · 여름집 사양 검사", "record-meta"));
+  }
+  if (task.required_capability === "tekken_replay") {
+    body.append(element("p", task.status === "queued" ? "Windows 녹화 Worker 대기 중" : "철권 8 · 리플레이 녹화", "record-meta"));
   }
   const last = runs.at(-1);
   if (task.status === "queued" || task.status === "running") {
@@ -528,6 +541,7 @@ function refreshTaskOptions() {
   $("mock-task-options").hidden = type !== "mock";
   $("data-lab-task-note").hidden = type !== "data_lab";
   $("ohouse-task-note").hidden = type !== "tedoori_ohouse";
+  $("tekken-task-options").hidden = type !== "tekken_replay";
 }
 
 $("task-type").addEventListener("change", refreshTaskOptions);
@@ -550,6 +564,13 @@ onSubmit("task-form", async (form, dialog) => {
   const type = form.get("task_type");
   if (type !== "mock") {
     body.required_capability = type;
+    if (type === "tekken_replay") {
+      body.payload = {
+        duration_seconds: Number(form.get("tekken_duration") || 180),
+        upload: form.has("tekken_upload"),
+        video_title: Array.from(body.title.trim()).slice(0, 100).join(""),
+      };
+    }
   } else {
     body.payload = { fail: form.has("fail"), delay_ms: Number(form.get("delay_ms") || 0) };
     if (form.get("message")) body.payload.message = form.get("message");
