@@ -1,5 +1,21 @@
 # Current state — 2026-12-05
 
+## Phase 7E — Claude subscription preflight
+
+Windows Claude Code 2.1.336 reported a first-party Claude Pro login via
+`claude.ai`. The project-scoped synthetic queue now accepts `--provider claude`.
+Its PostgreSQL test verified one completed Run with synthetic Claude
+evidence and queued, running, and completed Events. Codex remains the
+default fixture. The Compose API image ran `python -m pytest -q -p no:cacheprovider`
+with the updated source mounted read-only: 61 passed and 1 skipped.
+
+The [Claude offline retry test](PROVIDER_ADAPTER_PLAN.md#claude-subscription-preflight)
+observed one model POST for zero retries and two for one retry against
+a local HTTP 503 stub. The Docker container had no external network
+and used a dummy fixture key. A live Claude subscription request remains
+pending confirmation that Usage credits are disabled and approval for
+one synthetic request with a 45-second deadline and zero retries.
+
 ## Phase 7D.5 — verified one-shot Codex subscription canary
 
 The approved run checked ChatGPT account authentication, a usable usage

@@ -103,8 +103,9 @@ def test_two_nodes_claim_idempotently_and_respect_project_and_ownership(client, 
     assert client.get("/workers/overview").json()["nodes"]
 
 
+@pytest.mark.parametrize("provider", [None, "claude"], ids=["default-codex", "explicit-claude"])
 def test_local_provider_probe_has_a_project_scoped_queue_and_only_records_synthetic_evidence(
-    client, gateway, database,
+    client, gateway, database, provider,
 ):
     sessions = database[0]
     pilot = project(client, "Local provider probe")
@@ -127,14 +128,14 @@ def test_local_provider_probe_has_a_project_scoped_queue_and_only_records_synthe
     assert gateway.post(BASE + "/claim", json=claim_request(), headers=mock_node).status_code == 204
     assert run_once(queue, UUID(other)) is None
 
-    evidence = run_once(queue, UUID(pilot))
+    evidence = run_once(queue, UUID(pilot), provider) if provider else run_once(queue, UUID(pilot))
     assert evidence is not None and evidence.failure is None
     assert run_once(queue, UUID(pilot)) is None
     assert client.get(f"/tasks/{task_id}").json()["status"] == "completed"
     run, = client.get(f"/tasks/{task_id}/runs").json()
     assert run["status"] == "completed" and run["worker_id"] == "local-provider-probe"
     assert run["result"] == {
-        "provider": "codex", "failure": None, "synthetic": True, "startup_warning_count": 0,
+        "provider": provider or "codex", "failure": None, "synthetic": True, "startup_warning_count": 0,
     }
     events = client.get(f"/tasks/{task_id}/events").json()
     assert [(event["status"], event["run_id"]) for event in events] == [

@@ -112,6 +112,27 @@ a retryable HTTP 503 with no second model POST. The approved live rerun
 completed one queue-backed synthetic task using ChatGPT subscription
 authentication. See the [live receipt](decisions/015-count-subscription-inference-at-transport.md#approved-live-result--2026-12-05).
 
+## Claude subscription preflight
+
+The Windows Claude Code 2.1.336 login reported `claude.ai`, first-party,
+and Claude Pro. The [Claude Help Center](https://support.claude.com/en/articles/15036540-use-the-claude-agent-sdk-with-your-claude-plan)
+describes included usage for print mode. [Usage credits](https://support.claude.com/en/articles/12429409-manage-usage-credits-for-paid-claude-plans)
+must be off in the account's Usage settings to prevent separate billing
+if the included allowance runs out. Check remaining included usage there
+before authorizing the one-shot request.
+
+The queue smoke accepts `--provider claude` with the same project scope
+and synthetic evidence as the default Codex fixture. The separate
+`tools/claude_offline_retry.py` uses the official Linux x64 CLI 2.1.336
+and a local HTTP 503 stub in a network-disabled, read-only Docker container.
+Mount the verified executable at `/fixture/claude` and the script anywhere
+read-only, run it with Python, and provide writable tmpfs at `/work`
+(owned by the unprivileged process) and `/tmp`. It verifies one model POST
+with the retry budget set to zero and two with the budget set to one.
+This exercises the print-mode client against one status code; a live
+subscription run still needs an isolated CLI sign-in, sanitized credentials,
+an enforced one-request budget, one task, and a 45-second deadline.
+
 ## Gate before a live provider canary
 
 1. Approve one provider, one synthetic input, the supported authentication
