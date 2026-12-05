@@ -1,5 +1,23 @@
 # Current state — 2026-12-04
 
+## Phase 6D — supervised Seoul GCP pilot
+
+The approved free-trial project has a KRW 26,000 pre-credit budget alert,
+a private Seoul PostgreSQL 16 instance and a Cloud Run Worker gateway.
+The pilot used synthetic data and a short-lived, audience-bound token for
+a dedicated IAM Invoker service account. The app also verified the node
+credential. The service database role and migration database role are
+separate.
+
+Verified from Windows that anonymous requests were denied, a credential
+could not access a different node, a lost claim response replayed the
+same run, and the Mock Worker completed idempotently. A separate Cloud
+Run verification Job read one Task, one completed Run and three ordered
+Events over encrypted PostgreSQL with the instance CA verified.
+
+See the [GCP pilot operations](GCP_MOCK_PILOT.md) and
+[recovery runbook](RECOVERY_RUNBOOK.md).
+
 ## Phase 6 — distributed Worker local pilot
 
 The [implementation plan](DISTRIBUTED_WORKER_PLAN.md) and
