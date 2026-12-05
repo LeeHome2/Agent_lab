@@ -99,7 +99,8 @@ for `up`. Details of the separate Windows isolation check are in
 The [network and credential decision](decisions/013-live-codex-preflight.md)
 records the Windows MXC loopback limitation and the isolated Docker
 alternative. Keep the eventual Codex container on the dedicated private
-bridge and access the OpenAI API through a narrowly scoped relay.
+bridge and access the approved service through a narrowly scoped relay.
+The operator chose [ChatGPT subscription authentication](decisions/014-codex-subscription-preflight.md).
 Keep the queue lease and all database access in the supervisor.
 
 ## Gate before a live provider canary
@@ -107,7 +108,7 @@ Keep the queue lease and all database access in the supervisor.
 1. Approve one provider, one synthetic input, the supported authentication
    mode, a time limit, and the maximum account usage. Start with one local
    supervised Codex request using a disposable synthetic workspace and
-   an approved project key and API billing limit.
+   the operator-approved ChatGPT subscription.
 2. Resolve the installed executable outside task input. Validate the binary
    version and lock down its configuration. Disable external connectors,
    private workspace mounts and inherited credentials beyond those needed

@@ -1,5 +1,24 @@
 # Current state — 2026-12-05
 
+## Phase 7D.2 — ChatGPT subscription preflight
+
+The operator selected ChatGPT subscription authentication for the local
+Codex canary. The API-key setup stopped without issuing a key or making
+a billed request. The existing Windows Codex session could read its
+account and rate-limit status without inference.
+
+- In the isolated Docker network, the approved ChatGPT service and
+  authentication hosts were reachable, and the relay denied the public
+  OpenAI API host. The worker had no direct egress or public DNS access.
+- The pinned Linux CLI sent exactly one request to an offline stub that
+  returned HTTP 503 with the named provider's retry counts set to zero.
+  This was a synthetic transport check.
+
+Device authentication in the isolated runner and validation of the
+combined subscription route remain open. The existing queue still
+runs only the bundled fixture. See
+[ADR 014](decisions/014-codex-subscription-preflight.md).
+
 ## Phase 7D.1 — live Codex preflight
 
 The [preflight decision](decisions/013-live-codex-preflight.md) records
@@ -22,8 +41,8 @@ candidate for the live runner.
 - The focused Windows provider and process supervision tests passed
   21 cases. No new Core runtime or schema changes were needed.
 
-The project key, billing and any real Codex request await operator
-approval. The existing local queue still runs synthetic tasks.
+At this checkpoint, the API credential and billing decision was still
+pending. The operator subsequently selected subscription authentication.
 
 ## Phase 7D — local queue with a synthetic Codex fixture
 
