@@ -1,5 +1,30 @@
 # Current state — 2026-12-05
 
+## Phase 7D.1 — live Codex preflight
+
+The [preflight decision](decisions/013-live-codex-preflight.md) records
+the network and credential tests. Windows MXC allowed a connection to
+the host loopback listener when its managed proxy was enabled, and
+refused the strict no-loopback setting. Use the isolated Docker network
+candidate for the live runner.
+
+- The disposable Docker topology reached the unauthenticated OpenAI
+  HTTPS endpoint through the relay. Another domain, direct API access,
+  a listener on another bridge, and public DNS resolution were blocked.
+- An empty Windows Codex test profile reported logged out. A synthetic
+  API key supplied over stdin enabled local API-key status in that
+  profile. The test used no personal login and kept the full key out
+  of displayed output.
+- The official Linux Codex CLI sent one Responses request with a synthetic
+  key to an offline stub. It stopped on the stub's 401, with no key file
+  or full key in CLI output. The live CLI through the provider relay
+  remains unverified.
+- The focused Windows provider and process supervision tests passed
+  21 cases. No new Core runtime or schema changes were needed.
+
+The project key, billing and any real Codex request await operator
+approval. The existing local queue still runs synthetic tasks.
+
 ## Phase 7D — local queue with a synthetic Codex fixture
 
 The project-scoped one-shot Worker claims only `provider_probe` tasks.

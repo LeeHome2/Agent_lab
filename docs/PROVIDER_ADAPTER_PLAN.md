@@ -94,11 +94,20 @@ or Compose override, use the same Compose arguments for `exec` as
 for `up`. Details of the separate Windows isolation check are in
 [ADR 012](decisions/012-local-synthetic-provider-queue.md).
 
+## Live Codex preflight
+
+The [network and credential decision](decisions/013-live-codex-preflight.md)
+records the Windows MXC loopback limitation and the isolated Docker
+alternative. Keep the eventual Codex container on the dedicated private
+bridge and access the OpenAI API through a narrowly scoped relay.
+Keep the queue lease and all database access in the supervisor.
+
 ## Gate before a live provider canary
 
 1. Approve one provider, one synthetic input, the supported authentication
    mode, a time limit, and the maximum account usage. Start with one local
-   supervised Codex request using a disposable synthetic repository.
+   supervised Codex request using a disposable synthetic workspace and
+   an approved project key and API billing limit.
 2. Resolve the installed executable outside task input. Validate the binary
    version and lock down its configuration. Disable external connectors,
    private workspace mounts and inherited credentials beyond those needed
