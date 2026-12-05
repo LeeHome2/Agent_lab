@@ -8,6 +8,7 @@ Its PostgreSQL test verified one completed Run with synthetic Claude
 evidence and queued, running, and completed Events. Codex remains the
 default fixture. The Compose API image ran `python -m pytest -q -p no:cacheprovider`
 with the updated source mounted read-only: 61 passed and 1 skipped.
+The skipped Windows Job Object case passed separately on Windows.
 
 The [Claude offline retry test](PROVIDER_ADAPTER_PLAN.md#claude-subscription-preflight)
 observed one model POST for zero retries and two for one retry against
