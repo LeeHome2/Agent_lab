@@ -1,0 +1,66 @@
+import json
+
+import pytest
+
+from app.provider_contract import verify_output
+from app.provider_probe import run_fixture
+
+
+@pytest.mark.parametrize("provider", ("codex", "claude"))
+def test_synthetic_probe_in_disposable_workspace(provider, tmp_path):
+    result = run_fixture(provider, workspace_root=tmp_path)
+    assert result.provider == provider and result.failure is None and result.synthetic
+    assert list(tmp_path.iterdir()) == []
+
+
+@pytest.mark.parametrize(("scenario", "reason"), (
+    ("wrong-nonce", "verification_failed"),
+    ("nonzero", "process_error"),
+    ("oversized", "output_limit"),
+    ("delay", "timeout"),
+))
+def test_bounded_probe_reports_known_failure_without_raw_output(scenario, reason, tmp_path):
+    timeout = 0.15 if scenario == "delay" else 5
+    assert run_fixture("codex", scenario, timeout=timeout, workspace_root=tmp_path).failure == reason
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_probe_stops_when_supervisor_loses_ownership(tmp_path):
+    observations = iter((True, False))
+    result = run_fixture("claude", "delay", workspace_root=tmp_path, still_owned=lambda: next(observations))
+    assert result.failure == "stopped"
+    assert list(tmp_path.iterdir()) == []
+
+
+def codex_output(*events):
+    return ("\n".join(json.dumps(event) for event in events) + "\n").encode()
+
+
+def test_zero_exit_without_terminal_provider_result_fails():
+    partial = codex_output(
+        {"type": "turn.started"},
+        {"type": "item.completed", "item": {
+            "type": "agent_message", "text": '{"answer":"agent-lab-ok","nonce":"match"}',
+        }},
+    )
+    assert verify_output("codex", partial, 0, "match", synthetic=True).failure == "invalid_output"
+    child = {"type": "result", "subtype": "success", "is_error": False, "result": "raw-private-output"}
+    assert verify_output("claude", json.dumps(child).encode(), 0, "match", synthetic=True).failure == "verification_failed"
+
+
+def test_failure_and_unexpected_activity_are_not_completion():
+    false_success = codex_output(
+        {"type": "turn.started"},
+        {"type": "item.completed", "item": {"type": "command_execution", "command": "raw-private-output"}},
+        {"type": "turn.completed"},
+    )
+    evidence = verify_output("codex", false_success, 0, "match", synthetic=True)
+    assert evidence.failure == "unexpected_activity"
+    assert "raw-private-output" not in repr(evidence)
+    child = {"type": "result", "subtype": "error_max_turns", "is_error": True}
+    assert verify_output("claude", json.dumps(child).encode(), 0, "match", synthetic=True).failure == "provider_error"
+
+
+@pytest.mark.parametrize("output", (b'{"type":"result","type":"result"}', b'\xff', b'[]'))
+def test_rejects_ambiguous_or_invalid_json(output):
+    assert verify_output("claude", output, 0, "match", synthetic=True).failure == "invalid_output"

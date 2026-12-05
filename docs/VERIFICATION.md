@@ -43,6 +43,14 @@ queueing and recovery. Use the [recovery runbook](RECOVERY_RUNBOOK.md) for
 the restore drill. GCP IAM, private networking, billing and Cloud SQL
 recovery require a separately approved pilot.
 
+## Phase 7 gates
+
+Run the [provider canary](PROVIDER_ADAPTER_PLAN.md) for each provider.
+Confirm timeout, output bounds, ownership loss, malformed or incomplete
+output and challenge mismatch. Before enabling live dispatch, verify
+provider account usage, Windows child-process containment, sandbox and
+connector settings, independent lease renewal and cancellation.
+
 ## Later gates
 Before running real providers, verify identity, authorization and approvals.
 A blocking executor must supervise heartbeats independently. Real task

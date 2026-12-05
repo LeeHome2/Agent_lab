@@ -1,0 +1,71 @@
+# Phase 7 provider adapter plan
+
+The supervised Seoul pilot verified the distributed Mock path. Phase 7A
+adds a local canary contract for official Codex and Claude Code outputs.
+It is callable through the Python CLI. The current Task API, queue and
+Worker continue to use the Mock capability.
+
+## CLI and authentication baseline
+
+| Provider | Windows installation observed | Local auth status | Proposed first live canary |
+| --- | --- | --- | --- |
+| Codex | 0.173.0-alpha.4.1 | Signed in through ChatGPT | One supervised non-interactive read-only run in a disposable synthetic workspace. Request JSONL and a strict final output schema. |
+| Claude Code | 2.1.336 | Signed in through claude.ai | Review the authentication mode for the intended integration before use. For an approved live canary, use the official CLI structured JSON result and disable tools for the synthetic check. |
+
+The local status probes showed a login. They did not measure available
+quota, validate provider access to a specific model, or run inference.
+Programmatic or service use requires a supported authentication method
+and an explicit cost decision. Keep credentials with the provider's
+supported login or secret mechanism. Never copy login caches or session
+tokens into Agent Lab, place them in task data, or add them to Git.
+[Codex non-interactive CLI](https://learn.chatgpt.com/docs/non-interactive-mode) ·
+[Claude structured output](https://code.claude.com/docs/en/headless#get-structured-output) ·
+[Claude credential terms](https://code.claude.com/docs/en/legal-and-compliance#authentication-and-credential-use)
+
+## Phase 7A synthetic canary
+
+Run from the repository root:
+
+```powershell
+py -3.12 -m app.provider_probe codex
+py -3.12 -m app.provider_probe claude
+```
+
+The supervisor launches only the bundled fixture in a temporary working
+directory with a small environment. It bounds elapsed time and retained
+stdout to 64 KiB, discards stderr, and stops if its ownership callback
+fails. Each fixture emits a canary result with a fresh nonce. The verifier
+requires a zero exit code, a complete provider response, and an exact
+structured result with that nonce. The result contains the provider name,
+a synthetic marker, and a bounded failure reason. Provider transcripts,
+session IDs, prompts and tool output stay out of the result.
+
+Codex JSONL canary output rejects error terminals, incomplete turns,
+a second turn and unexpected tool activity. Claude's JSON result must
+report success and carry the structured output with no reported permission
+denials. The Claude final envelope does not establish that all possible tool
+activity was absent. A live canary must enforce tools, MCP and connector
+settings at launch and verify the effective runtime configuration.
+
+## Gate before a live provider canary
+
+1. Approve one provider, one synthetic input, the supported authentication
+   mode, a time limit, and the maximum account usage. Start with one local
+   supervised Codex request using a disposable synthetic repository.
+2. Resolve the installed executable outside task input. Validate the binary
+   version and lock down its configuration. Disable external connectors,
+   private workspace mounts and inherited credentials beyond those needed
+   for the selected CLI. Use a fresh session and least-privilege execution.
+3. Confirm operating-system containment and process-tree cleanup. Run
+   heartbeat and cancellation supervision independently from the process
+   reader, and keep the existing lease checks on result submission. The
+   synthetic probe supervises a single trusted child and samples an
+   ownership callback. It is not an operating-system security boundary
+   or a production heartbeat supervisor.
+4. The first live result must satisfy the same schema and nonce check.
+   Verify a rejection or timeout path and inspect only allowlisted outcome
+   metadata. An exit code alone never marks a Task completed.
+5. Connect the adapter to the local queue only after the pilot and approval
+   gates pass. Choose an explicit Task capability and authorization
+   boundary before any cloud or unattended routing. Leave the Task, Run
+   and replay contracts compatible. [ADR 010](decisions/010-provider-canary-evidence.md)

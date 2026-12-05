@@ -1,5 +1,23 @@
 # Current state — 2026-12-05
 
+## Phase 7A — local CLI provider canary
+
+The [provider plan](PROVIDER_ADAPTER_PLAN.md) records the installed Windows
+CLI versions, local login state and live-canary approval boundary. The
+local synthetic probe checks Codex JSONL and Claude structured output
+without making provider requests or sending output to the Core. No queue
+routing or database schema changes were required.
+
+Both Windows PowerShell probes succeeded. In an isolated Compose stack,
+the build, health check and `alembic check` passed. All 46 pytest tests
+passed, including missing terminal output, wrong challenge, malformed
+JSON, oversized output, nonzero exit, timeout and ownership loss.
+
+Next is a separately approved, one-request Codex live canary after
+verifying the synthetic workspace and runtime controls. This stage checked
+local login status only. Account/model access, usage limits and OS-level
+containment still need validation before enabling dispatch.
+
 ## Phase 6D — supervised Seoul GCP pilot
 
 The approved free-trial project has a KRW 26,000 pre-credit budget alert,
