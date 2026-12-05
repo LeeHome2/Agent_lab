@@ -135,7 +135,10 @@ with zero or one retry. A live run still requires separately approved limits.
 The [approved Claude attempt and offline correction](decisions/016-claude-canary-output.md)
 record the live failure, the reproduced CLI turn-count behavior, and the
 offline-verified tool-free JSON path. Its separately approved live rerun
-returned invalid_output, and the raw output was not retained.
+returned invalid_output, and the raw output was not retained. With the
+short confirmation and diagnostic verifier, a [fresh approved Claude Pro
+canary](decisions/016-claude-canary-output.md#verified-live-claude-pro-canary)
+completed in one verified CLI turn with a persisted result.
 
 ## Gate before a live provider canary
 

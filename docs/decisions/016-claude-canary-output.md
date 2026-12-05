@@ -57,3 +57,15 @@ confirmation cases, sending one POST each with tools disabled. The 503
 checks passed with one POST when retries were zero and two when set to one.
 The PostgreSQL test confirmed the diagnostic code is saved on the failed
 Run. This increment made no live requests.
+
+## Verified live Claude Pro canary
+
+The operator separately approved one new synthetic task using commit
+9d13590. Claude Code 2.1.336 passed its local Claude Pro preflight, and
+Claude Haiku 4.5 returned the exact confirmation in one verified CLI turn.
+The runner returned success in 2,406 ms with a 45-second deadline and a
+zero-retry setting. The Task completed with exactly one Run and the
+queued, running, completed Event sequence. The original failed Runs
+remain separate. The result stores provider, authentication mode, model,
+elapsed time, verified turn count, retry budget and synthetic-input flag.
+The native launch did not independently count live encrypted HTTP requests.

@@ -1,5 +1,20 @@
 # Current state — 2026-12-05
 
+## Phase 7E.4 — verified live Claude Pro subscription canary
+
+The approved fresh synthetic task ran once on Windows Claude Code 2.1.336
+using Claude Pro subscription authentication and Claude Haiku 4.5. The
+confirmation matched and the CLI reported one turn in 2.406 seconds
+under the 45-second deadline with the retry budget set to zero.
+PostgreSQL persisted a completed Task, exactly one completed Run, and
+the queued, running, completed Event sequence. Only sanitized evidence
+was stored. See [ADR 016](decisions/016-claude-canary-output.md#verified-live-claude-pro-canary).
+
+This verifies the local subscription canary for both providers. The
+Claude run receipt reports a verified turn. The native launch did not
+independently count live HTTP POSTs. Unattended provider routing remains
+a separate milestone.
+
 ## Phase 7E.3 — Claude response diagnostics verified offline
 
 The Claude subscription probe asks for a short exact confirmation with an
