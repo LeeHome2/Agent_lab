@@ -1,5 +1,21 @@
 # Current state — 2026-12-05
 
+## Phase 7E.3 — Claude response diagnostics verified offline
+
+The Claude subscription probe asks for a short exact confirmation with an
+ephemeral nonce. The verifier distinguishes an invalid CLI envelope, an
+empty or non-text body, a wrong confirmation, and an unexpected turn count.
+Only the failure category is persisted. A PostgreSQL test verified a failed
+Run and ordered status Events without persisting the response text.
+
+The pinned Claude CLI passed four loopback checks in Docker with
+`--network none`: exact confirmation, wrong confirmation, and HTTP 503
+with zero or one retry. The two HTTP 503 checks produced one and two model
+POSTs respectively. The Compose PostgreSQL pytest suite passed 87 tests
+and skipped one Windows-only case, which passed separately on Windows.
+No live Claude invocation occurred in this increment. The next live trial
+requires new approval for one task, a 45-second deadline, and zero retries.
+
 ## Phase 7E.2 — approved live run of the tool-free Claude canary
 
 The revised runner at commit 2596c0d passed its local Claude Pro subscription

@@ -41,3 +41,19 @@ The error is shared by outer-envelope and inner-result parsing failures.
 The runner discarded raw output, so neither category can be established
 from the recorded data. Add bounded diagnostic categories to distinguish
 these cases offline before considering another separately approved run.
+
+## Offline response diagnostics
+
+The subscription canary now checks the plain text confirmation containing
+the ephemeral nonce inside the CLI's JSON result. It trims surrounding
+whitespace and requires an exact match and exactly one reported turn.
+The queue receipt accepts a closed set of error codes, including
+`invalid_cli_envelope`, `missing_final_message`, `invalid_final_message`,
+`verification_failed`, and `unexpected_turn_count`. The raw CLI envelope
+and response body are discarded after verification.
+
+The network-disabled Claude CLI fixture passed the correct and incorrect
+confirmation cases, sending one POST each with tools disabled. The 503
+checks passed with one POST when retries were zero and two when set to one.
+The PostgreSQL test confirmed the diagnostic code is saved on the failed
+Run. This increment made no live requests.

@@ -115,14 +115,31 @@ def test_rejects_ambiguous_or_invalid_json(output):
     assert verify_output("claude", output, 0, "match", synthetic=True).failure == "invalid_output"
 
 
-def test_claude_plain_json_canary_is_opt_in_and_rejects_duplicate_keys():
-    envelope = {"type": "result", "subtype": "success", "is_error": False}
-    text = json.dumps({"answer": "agent-lab-ok", "nonce": "match"})
-    output = json.dumps(envelope | {"result": text}).encode()
-    assert verify_output("claude", output, 0, "match", synthetic=False, claude_text_result=True).failure is None
-    assert verify_output("claude", output, 0, "match", synthetic=False).failure == "verification_failed"
-
-    duplicate = '{"answer":"agent-lab-ok","nonce":"wrong","nonce":"match"}'
-    output = json.dumps(envelope | {"result": duplicate}).encode()
+@pytest.mark.parametrize(("fields", "failure"), (
+    ({"result": "agent-lab-ok-match"}, None),
+    ({"result": " agent-lab-ok-match\r\n"}, None),
+    ({}, "missing_final_message"),
+    ({"result": None}, "missing_final_message"),
+    ({"result": "  "}, "missing_final_message"),
+    ({"result": ["agent-lab-ok-match"]}, "invalid_final_message"),
+    ({"result": "private wrong value"}, "verification_failed"),
+    ({"result": "`agent-lab-ok-match`"}, "verification_failed"),
+    ({"result": "agent-lab-ok-match", "num_turns": 2}, "unexpected_turn_count"),
+    ({"result": "agent-lab-ok-match", "num_turns": True}, "unexpected_turn_count"),
+    ({"result": "agent-lab-ok-match", "num_turns": None}, "unexpected_turn_count"),
+    ({"type": "other"}, "invalid_cli_envelope"),
+    ({"is_error": True}, "provider_error"),
+    ({"permission_denials": [{"tool_name": "Bash"}]}, "unexpected_activity"),
+))
+def test_claude_subscription_text_classifies_result(fields, failure):
+    envelope = {"type": "result", "subtype": "success", "is_error": False, "num_turns": 1}
+    output = json.dumps(envelope | fields).encode()
     evidence = verify_output("claude", output, 0, "match", synthetic=False, claude_text_result=True)
-    assert evidence.failure == "invalid_output"
+    assert evidence.failure == failure
+    assert "private wrong value" not in repr(evidence)
+
+
+@pytest.mark.parametrize("output", (b"", b'{"type":"result","type":"result"}', b"[]", bytes([255])))
+def test_claude_subscription_text_rejects_invalid_cli_envelope(output):
+    evidence = verify_output("claude", output, 0, "match", synthetic=False, claude_text_result=True)
+    assert evidence.failure == "invalid_cli_envelope"

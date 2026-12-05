@@ -19,6 +19,7 @@ SAFE_FAILURES = {
     "output_limit", "invalid_output", "provider_error", "unexpected_activity",
     "verification_failed", "incomplete_turn", "invalid_final_message",
     "inconsistent_final_message", "process_error", "timeout",
+    "invalid_cli_envelope", "unexpected_turn_count",
 }
 
 

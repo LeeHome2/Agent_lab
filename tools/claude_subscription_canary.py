@@ -12,7 +12,7 @@ from tempfile import TemporaryDirectory
 from threading import Thread
 from time import monotonic
 
-from app.provider_contract import OUTPUT_LIMIT, verify_output
+from app.provider_contract import OUTPUT_LIMIT, claude_confirmation, verify_output
 from app.windows_job import WindowsJob
 
 VERSION = "2.1.336 (Claude Code)"
@@ -46,14 +46,14 @@ def check_auth(binary: Path, workspace: str, env: dict[str, str]) -> bool:
 
 
 def canary_command(binary: Path, nonce: str) -> list[str | Path]:
-    result = json.dumps({"answer": "agent-lab-ok", "nonce": nonce})
+    confirmation = claude_confirmation(nonce)
     return [
         binary, *ISOLATION, "--print", "--output-format", "json",
         "--no-session-persistence", "--no-chrome", "--permission-prompts", "none",
         "--permission-mode", "dontAsk", "--tools", "", "--strict-mcp-config",
         "--mcp-config", '{"mcpServers":{}}', "--max-turns", "1", "--model", MODEL,
-        "--system-prompt", "Return only the exact JSON object requested without Markdown. Do not use tools.",
-        f"Return this JSON object: {result}",
+        "--system-prompt", "Reply with only the requested confirmation string. Do not use tools or Markdown.",
+        f"Reply with exactly this string: {confirmation}",
     ]
 
 
@@ -124,11 +124,7 @@ def main() -> int:
                 evidence = verify_output("claude", output, code, nonce, synthetic=False, claude_text_result=True)
                 failure = evidence.failure
                 if failure is None:
-                    turns = json.loads(output).get("num_turns")
-                    if type(turns) is int and turns == 1:
-                        record["turns"] = turns
-                    else:
-                        failure = "unexpected_activity"
+                    record["turns"] = 1
             record.update(failure=failure, elapsed_ms=round((monotonic() - started) * 1000))
 
     print(json.dumps(record))

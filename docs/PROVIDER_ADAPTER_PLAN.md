@@ -124,14 +124,13 @@ before authorizing the one-shot request.
 The queue smoke accepts `--provider claude` with the same project scope
 and synthetic evidence as the default Codex fixture. The separate
 `tools/claude_offline_retry.py` uses the official Linux x64 CLI 2.1.336
-and a local HTTP 503 stub in a network-disabled, read-only Docker container.
-Mount the verified executable at `/fixture/claude` and the script anywhere
-read-only, run it with Python, and provide writable tmpfs at `/work`
-(owned by the unprivileged process) and `/tmp`. It verifies one model POST
-with the retry budget set to zero and two with the budget set to one.
-This exercises the print-mode client against one status code; a live
-subscription run still needs an isolated CLI sign-in, sanitized credentials,
-an enforced one-request budget, one task, and a 45-second deadline.
+and a loopback HTTP stub in a network-disabled, read-only Docker container.
+Mount the verified executable at `/fixture/claude` and the current `app/` and
+`tools/` directories read-only under `/app`. Run `python -m tools.claude_offline_retry`
+from `/app` and provide writable tmpfs at `/work` (owned by the unprivileged
+process) and `/tmp`. The fixture checks the exact production command with an
+expected confirmation, an incorrect confirmation, and HTTP 503 responses
+with zero or one retry. A live run still requires separately approved limits.
 
 The [approved Claude attempt and offline correction](decisions/016-claude-canary-output.md)
 record the live failure, the reproduced CLI turn-count behavior, and the

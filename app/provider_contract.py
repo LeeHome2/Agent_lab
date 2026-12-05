@@ -9,6 +9,7 @@ Failure = Literal[
     "process_error", "containment_unavailable", "timeout", "stopped", "output_limit", "invalid_output",
     "provider_error", "unexpected_activity", "verification_failed",
     "incomplete_turn", "missing_final_message", "invalid_final_message", "inconsistent_final_message",
+    "invalid_cli_envelope", "unexpected_turn_count",
 ]
 OUTPUT_LIMIT = 64 * 1024
 
@@ -90,7 +91,11 @@ def _codex(stdout: bytes) -> tuple[dict, int]:
         raise ContractError("invalid_final_message") from exc
 
 
-def _claude(stdout: bytes, text_result: bool):
+def claude_confirmation(nonce: str) -> str:
+    return f"agent-lab-ok-{nonce}"
+
+
+def _claude_result(stdout: bytes) -> dict:
     result = _object(stdout)
     if result.get("type") != "result":
         raise ValueError("Missing terminal result")
@@ -98,9 +103,26 @@ def _claude(stdout: bytes, text_result: bool):
         raise ContractError("provider_error")
     if result.get("permission_denials"):
         raise ContractError("unexpected_activity")
-    if text_result:
-        return _object(result.get("result"))
-    return result.get("structured_output")
+    return result
+
+
+def _verify_claude_text(stdout: bytes, nonce: str) -> None:
+    try:
+        result = _claude_result(stdout)
+    except ContractError:
+        raise
+    except (ValueError, TypeError, RecursionError) as error:
+        raise ContractError("invalid_cli_envelope") from error
+    text = result.get("result")
+    if text is None or (isinstance(text, str) and not text.strip()):
+        raise ContractError("missing_final_message")
+    if not isinstance(text, str):
+        raise ContractError("invalid_final_message")
+    if text.strip() != claude_confirmation(nonce):
+        raise ContractError("verification_failed")
+    turns = result.get("num_turns")
+    if type(turns) is not int or turns != 1:
+        raise ContractError("unexpected_turn_count")
 
 
 def verify_output(
@@ -117,10 +139,13 @@ def verify_output(
         failure = "process_error"
     else:
         try:
+            if provider == "claude" and claude_text_result:
+                _verify_claude_text(stdout, expected_nonce)
+                return ProbeEvidence(provider, None, synthetic)
             if provider == "codex":
                 response, startup_warnings = _codex(stdout)
             else:
-                response = _claude(stdout, claude_text_result)
+                response = _claude_result(stdout).get("structured_output")
             if provider == "codex" and codex_final_message is not None:
                 try:
                     final_message = _object(codex_final_message)

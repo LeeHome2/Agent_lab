@@ -1,12 +1,15 @@
 import json
+import sys
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
+from io import StringIO
 from uuid import UUID, uuid4
 
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 
+from app import subscription_probe_supervisor
 from app.models import Run, WorkerProject
 from app.provider_probe_worker import run_once
 from app.queue import PostgresQueue
@@ -185,6 +188,37 @@ def test_claude_receipt_requires_one_verified_turn_within_deadline():
     }
     for invalid in ({"turns": 2}, {"turns": True}, {"elapsed_ms": 45_001}):
         assert parse_claude_receipt(json.dumps(receipt | invalid)) == (None, "verification_failed")
+
+
+@pytest.mark.parametrize("failure", (
+    "invalid_cli_envelope", "missing_final_message", "invalid_final_message",
+    "verification_failed", "unexpected_turn_count", "private unrecognized response",
+))
+def test_claude_receipt_accepts_only_known_diagnostics(failure):
+    result, error = parse_claude_receipt(json.dumps({"failure": failure, "raw_response": "private input"}))
+    assert result is None
+    assert error == ("process_error" if failure == "private unrecognized response" else failure)
+
+
+def test_claude_response_error_is_persisted_without_raw_output(client, database, monkeypatch):
+    pilot = project(client, "Offline Claude diagnosis")
+    task_id = enqueue(client, pilot, "provider_probe")
+    receipt = {"failure": "invalid_cli_envelope", "raw_response": "private fixture"}
+    monkeypatch.setattr(subscription_probe_supervisor, "get_sessions", lambda: database[0])
+    monkeypatch.setattr(sys, "argv", [
+        "subscription_probe_supervisor", "--provider", "claude",
+        "--project", pilot, "--approved-task", task_id,
+    ])
+    monkeypatch.setattr(sys, "stdin", StringIO(json.dumps(receipt) + "\n"))
+
+    assert subscription_probe_supervisor.main() == 1
+
+    run, = client.get(f"/tasks/{task_id}/runs").json()
+    assert run["status"] == "failed" and run["error"] == "Subscription canary: invalid_cli_envelope"
+    assert "private fixture" not in json.dumps(run)
+    assert [event["status"] for event in client.get(f"/tasks/{task_id}/events").json()] == [
+        "queued", "running", "failed",
+    ]
 
 
 def test_expiry_requeues_distributed_work_and_never_falls_back_to_legacy(client, gateway, database):
