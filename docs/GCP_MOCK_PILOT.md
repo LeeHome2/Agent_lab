@@ -23,6 +23,26 @@ database storage, backups, images and secrets can still consume credit.
   two checks without distributing a service-account key. Unattended
   external Worker federation remains separate.
 
+## Verification results — 2026-12-05
+
+- Applied Alembic revision `0010_distributed_mock_queue` from a Cloud Run
+  bootstrap Job to the private database. A separate verification Job
+  confirmed PostgreSQL TLS, one completed Mock Task and Run, and ordered
+  queued, running and completed Events.
+- A Windows canary obtained a token through IAM Credentials. The test
+  rejected unauthenticated calls, a missing Worker credential, a different
+  node identity and the console route. Retrying a deliberately dropped
+  claim response returned the same Run. Retrying completion was idempotent.
+- The on-demand backup completed. The point-in-time restore used
+  `2026-12-05T02:08:26Z`, just before the source Worker finish request.
+  A first check expected the later completed state. Comparing the request
+  timestamps established that the restored Task and Run should still be
+  running. The follow-up Job verified that state, revoked the copied node
+  credential, failed the abandoned Run, reset the replay epoch, and
+  requeued the Task with the expected ordered Events.
+- The canary used an operator-authorized short-lived IAM token. Any
+  unattended Windows federation or production cutover needs its own test.
+
 ## Resume and pause
 
 Confirm the CLI is configured for the approved pilot project, then resume

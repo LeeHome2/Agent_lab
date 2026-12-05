@@ -1,4 +1,4 @@
-# Current state — 2026-12-04
+# Current state — 2026-12-05
 
 ## Phase 6D — supervised Seoul GCP pilot
 
@@ -14,6 +14,11 @@ could not access a different node, a lost claim response replayed the
 same run, and the Mock Worker completed idempotently. A separate Cloud
 Run verification Job read one Task, one completed Run and three ordered
 Events over encrypted PostgreSQL with the instance CA verified.
+
+An on-demand backup succeeded. A separate private SQL PITR restored the
+pre-completion running attempt. The restore Job revoked the copied node
+credential, reset the replay epoch, failed the abandoned Run and requeued
+the Task. Unattended external identity federation remains separate.
 
 See the [GCP pilot operations](GCP_MOCK_PILOT.md) and
 [recovery runbook](RECOVERY_RUNBOOK.md).
@@ -64,9 +69,7 @@ PostgreSQL integration tests passed again on the Phase 5 baseline.
   endpoints report heartbeat age, queue wait, and recoveries. Versioned
   lifecycle events remain available after cutover.
 
-Step 6D requires approval of the billing project, region, external identity
-provider and monthly spend ceiling. Cloud networking, IAM, billing and
-Cloud SQL recovery remain pilot verification items.
+Step 6D uses the separately approved, supervised Seoul free-trial pilot.
 
 ## Phase 5 / W5 — Core state, event replay and renewable leases
 

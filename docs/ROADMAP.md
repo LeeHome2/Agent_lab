@@ -15,7 +15,7 @@ This supersedes the earlier Data Science-first order. Each phase is a gated mile
 | 9 | ISO / Stock and other projects | Independent adapters; no changes to existing repos without approval |
 
 ## Next actionable milestone
-Phase 5 local implementation and verification are complete. The [current state](CURRENT_STATE.md) records the REST snapshot, typed HTTP replay, renewable leases and native live-mode checks. The [Phase 6 plan](DISTRIBUTED_WORKER_PLAN.md) defines worker identity, authenticated TLS, offline scheduling, recovery and the budget gate. The local [Worker-only gateway](WORKER_GATEWAY.md), two-node Mock execution, and [recovery drill](RECOVERY_RUNBOOK.md) are verified. Step 6D is the GCP pilot approval gate.
+Phase 5 local implementation and verification are complete. The [current state](CURRENT_STATE.md) records the REST snapshot, typed HTTP replay, renewable leases and native live-mode checks. The [Phase 6 plan](DISTRIBUTED_WORKER_PLAN.md) defines worker identity, authenticated TLS, offline scheduling, recovery and the budget gate. The local [Worker-only gateway](WORKER_GATEWAY.md), two-node Mock execution, and [recovery drill](RECOVERY_RUNBOOK.md) are verified. The supervised Seoul GCP pilot verified Cloud Run IAM, a private Cloud SQL database and point-in-time recovery. See the [pilot record](GCP_MOCK_PILOT.md). Unattended Worker identity and provider execution are follow-up gates.
 
 Read VERIFICATION.md before declaring completion. Update CURRENT_STATE.md and commit changes in small units.
 
