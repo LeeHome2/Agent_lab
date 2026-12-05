@@ -47,6 +47,17 @@ denials. The Claude final envelope does not establish that all possible tool
 activity was absent. A live canary must enforce tools, MCP and connector
 settings at launch and verify the effective runtime configuration.
 
+## First supervised live result
+
+One approved Codex invocation completed a provider turn using the existing
+ChatGPT CLI login. The Lab did not accept the structured result. Its
+receipt contains only the zero exit code, the turn event kinds and
+`invalid_output`. The discarded output cannot establish whether the
+terminal message was missing, malformed or otherwise incompatible.
+The verifier now reports more specific failure reasons and can cross-check
+an ephemeral `--output-last-message` file against JSONL. A missing or
+inconsistent record still fails. [Codex output reference](https://learn.chatgpt.com/docs/non-interactive-mode#make-output-machine-readable)
+
 ## Gate before a live provider canary
 
 1. Approve one provider, one synthetic input, the supported authentication

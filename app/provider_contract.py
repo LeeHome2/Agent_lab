@@ -8,6 +8,7 @@ Provider = Literal["codex", "claude"]
 Failure = Literal[
     "process_error", "timeout", "stopped", "output_limit", "invalid_output",
     "provider_error", "unexpected_activity", "verification_failed",
+    "incomplete_turn", "missing_final_message", "invalid_final_message", "inconsistent_final_message",
 ]
 OUTPUT_LIMIT = 64 * 1024
 
@@ -67,9 +68,14 @@ def _codex(stdout: bytes):
                 message = item.get("text")
         elif kind != "thread.started" or started:
             raise ValueError("Unexpected event")
-    if not completed or not isinstance(message, str):
-        raise ValueError("Missing terminal message")
-    return _object(message)
+    if not completed:
+        raise ContractError("incomplete_turn")
+    if not isinstance(message, str):
+        raise ContractError("missing_final_message")
+    try:
+        return _object(message)
+    except (ValueError, TypeError, RecursionError) as exc:
+        raise ContractError("invalid_final_message") from exc
 
 
 def _claude(stdout: bytes):
@@ -85,15 +91,25 @@ def _claude(stdout: bytes):
 
 def verify_output(
     provider: Provider, stdout: bytes, exit_code: int, expected_nonce: str, *, synthetic: bool,
+    codex_final_message: bytes | None = None,
 ) -> ProbeEvidence:
     failure: Failure | None = None
-    if len(stdout) > OUTPUT_LIMIT:
+    if len(stdout) > OUTPUT_LIMIT or (
+        codex_final_message is not None and len(codex_final_message) > OUTPUT_LIMIT
+    ):
         failure = "output_limit"
     elif exit_code != 0:
         failure = "process_error"
     else:
         try:
             response = _codex(stdout) if provider == "codex" else _claude(stdout)
+            if provider == "codex" and codex_final_message is not None:
+                try:
+                    final_message = _object(codex_final_message)
+                except (ValueError, TypeError, RecursionError) as exc:
+                    raise ContractError("invalid_final_message") from exc
+                if final_message != response:
+                    raise ContractError("inconsistent_final_message")
             if response != {"answer": "agent-lab-ok", "nonce": expected_nonce}:
                 failure = "verification_failed"
         except ContractError as error:

@@ -1,5 +1,22 @@
 # Current state — 2026-12-05
 
+## Phase 7B — single supervised Codex request
+
+One explicitly approved Codex CLI invocation used the existing local
+ChatGPT login, a disposable synthetic Git repository, read-only mode and
+a 45-second deadline. The request produced one observed completed turn
+and exit code zero. The Lab verifier returned `invalid_output` and did
+not accept the result. The receipt retained only allowlisted event kinds
+and the diagnostic code. The original output was discarded, so the
+specific mismatch cannot be reconstructed.
+
+The verifier now distinguishes an incomplete turn, a missing final
+message and malformed final JSON. It can also compare the documented
+last-message file with the terminal JSONL item during an approved
+canary. In the isolated local stack, `alembic check` and all 48 pytest
+checks passed. A future run must use a fresh approval and delete the temporary
+message file with its test workspace. Real provider routing remains off.
+
 ## Phase 7A — local CLI provider canary
 
 The [provider plan](PROVIDER_ADAPTER_PLAN.md) records the installed Windows
@@ -13,10 +30,9 @@ the build, health check and `alembic check` passed. All 46 pytest tests
 passed, including missing terminal output, wrong challenge, malformed
 JSON, oversized output, nonzero exit, timeout and ownership loss.
 
-Next is a separately approved, one-request Codex live canary after
-verifying the synthetic workspace and runtime controls. This stage checked
-local login status only. Account/model access, usage limits and OS-level
-containment still need validation before enabling dispatch.
+The Phase 7A setup checked local login status only. Account usage limits,
+OS-level containment and independent lease supervision still need
+verification before enabling dispatch.
 
 ## Phase 6D — supervised Seoul GCP pilot
 

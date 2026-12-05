@@ -43,9 +43,35 @@ def test_zero_exit_without_terminal_provider_result_fails():
             "type": "agent_message", "text": '{"answer":"agent-lab-ok","nonce":"match"}',
         }},
     )
-    assert verify_output("codex", partial, 0, "match", synthetic=True).failure == "invalid_output"
+    assert verify_output("codex", partial, 0, "match", synthetic=True).failure == "incomplete_turn"
     child = {"type": "result", "subtype": "success", "is_error": False, "result": "raw-private-output"}
     assert verify_output("claude", json.dumps(child).encode(), 0, "match", synthetic=True).failure == "verification_failed"
+
+
+def test_distinguishes_completed_turn_with_missing_or_malformed_message():
+    start = {"type": "turn.started"}
+    complete = {"type": "turn.completed"}
+    malformed = {"type": "item.completed", "item": {"type": "agent_message", "text": "private plain text"}}
+    missing = verify_output("codex", codex_output(start, complete), 0, "match", synthetic=True)
+    invalid = verify_output("codex", codex_output(start, malformed, complete), 0, "match", synthetic=True)
+    assert missing.failure == "missing_final_message"
+    assert invalid.failure == "invalid_final_message"
+    assert "private plain text" not in repr(invalid)
+
+
+def test_codex_last_message_file_must_match_terminal_jsonl_item():
+    message = b'{"answer":"agent-lab-ok","nonce":"match"}'
+    output = codex_output(
+        {"type": "turn.started"},
+        {"type": "item.completed", "item": {"type": "agent_message", "text": message.decode()}},
+        {"type": "turn.completed"},
+    )
+    assert verify_output("codex", output, 0, "match", synthetic=True, codex_final_message=message).failure is None
+    different = verify_output("codex", output, 0, "match", synthetic=True, codex_final_message=b'{}')
+    assert different.failure == "inconsistent_final_message"
+    missing = codex_output({"type": "turn.started"}, {"type": "turn.completed"})
+    assert verify_output("codex", missing, 0, "match", synthetic=True,
+                         codex_final_message=message).failure == "missing_final_message"
 
 
 def test_failure_and_unexpected_activity_are_not_completion():
