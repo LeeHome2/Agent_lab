@@ -4,10 +4,11 @@ FastAPI가 프로젝트와 작업을 등록합니다. 별도 Mock Worker 프로�
 
 ## 현재 개발 상태
 
-Phase 5 로컬 연동 검증과 Phase 6 서울 GCP Mock 파일럿을 마쳤습니다. Phase 7에서는 ChatGPT 구독 기반 Codex의 시작 조회와 모델 요청을 분리했습니다. 수정한 CLI의 오프라인 검증과 승인된 실제 합성 작업 1건을 완료했습니다. 모델 요청 1회와 PostgreSQL 실행 기록을 확인했습니다. 로컬 기본 실행은 Mock Worker를 사용합니다.
+Phase 7에서 감독형 Codex·Claude 구독 합성 작업을 각각 검증했습니다. Phase 8은 UCI Student Performance 기준 실험으로 데이터 분할, 누수 방지와 로컬 MLflow 기록을 검증했습니다. Agent Core의 로컬 기본 실행은 Mock Worker를 사용합니다.
 
 - [현재 상태 및 검증 결과](docs/CURRENT_STATE.md)
 - [로드맵](docs/ROADMAP.md)
+- [Data Science Lab 기준 실험](docs/DATA_SCIENCE_LAB.md)
 - [시스템 아키텍처](docs/ARCHITECTURE.md)
 - [Codex 실행 경계와 검증 기록](docs/decisions/015-count-subscription-inference-at-transport.md)
 

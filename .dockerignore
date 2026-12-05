@@ -7,3 +7,7 @@
 wallpaper/node_modules
 wallpaper/dist
 wallpaper/.test-dist
+data_lab/.venv
+data_lab/local
+data_lab/student-mat.csv
+data_lab/student*.zip

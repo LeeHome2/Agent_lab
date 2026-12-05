@@ -1,5 +1,19 @@
 # Current state — 2026-12-05
 
+## Phase 8.1 — Student Performance baseline verified
+
+The [Data Science Lab baseline](DATA_SCIENCE_LAB.md) runs locally with an
+80/20 fixed holdout and preprocessing fitted on training rows only. The
+public UCI Mathematics CSV produced 316 training rows and 79 held-out rows.
+Two MLflow runs reproduced the same split, metrics, and model artifact.
+The median and ridge MAE were 3.620 and 3.463 points, and their RMSE were
+4.534 and 4.363 points. Three Phase 8 tests passed, including held-out
+label isolation and MLflow artifact readback.
+
+The benchmark is a reproducible first exercise while the longer-term
+Data Lab topic remains open. Agent Core Worker and console routing for
+these experiments remain pending.
+
 ## Phase 7 closeout — supervised local provider adapters
 
 Phase 7 is complete for the approved local Codex and Claude subscription
