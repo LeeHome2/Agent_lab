@@ -133,6 +133,10 @@ This exercises the print-mode client against one status code; a live
 subscription run still needs an isolated CLI sign-in, sanitized credentials,
 an enforced one-request budget, one task, and a 45-second deadline.
 
+The [approved Claude attempt and offline correction](decisions/016-claude-canary-output.md)
+record the live failure, the reproduced CLI turn-count behavior, and the
+verified tool-free JSON path. The revised path awaits a fresh live approval.
+
 ## Gate before a live provider canary
 
 1. Approve one provider, one synthetic input, the supported authentication

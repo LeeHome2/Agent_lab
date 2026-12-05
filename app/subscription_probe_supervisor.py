@@ -49,6 +49,26 @@ def parse_receipt(line: str) -> tuple[dict | None, str | None]:
     }, None
 
 
+def parse_claude_receipt(line: str) -> tuple[dict | None, str | None]:
+    try:
+        record = json.loads(line)
+        if not isinstance(record, dict) or len(line) > MAX_RECEIPT_BYTES:
+            return None, "process_error"
+        failure = record["failure"]
+        if failure is not None:
+            return None, failure if isinstance(failure, str) and failure in SAFE_FAILURES else "process_error"
+        turns, elapsed = record["turns"], record["elapsed_ms"]
+        if type(turns) is not int or turns != 1 or type(elapsed) is not int or not 0 < elapsed <= 45_000:
+            return None, "verification_failed"
+    except (ValueError, TypeError, KeyError):
+        return None, "process_error"
+    return {
+        "provider": "claude", "authentication": "claude_pro_subscription", "synthetic_input": True,
+        "model": "claude-haiku-4-5", "verified_turns": turns, "elapsed_ms": elapsed,
+        "retry_budget": 0,
+    }, None
+
+
 def report(state: str) -> None:
     print(json.dumps({"state": state}), flush=True)
 
@@ -57,7 +77,9 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--project", type=UUID, required=True)
     parser.add_argument("--approved-task", type=UUID, required=True)
+    parser.add_argument("--provider", choices=("codex", "claude"), default="codex")
     args = parser.parse_args()
+    verify_receipt = parse_claude_receipt if args.provider == "claude" else parse_receipt
 
     queue = PostgresQueue(get_sessions())
     claim = queue.claim_subscription_probe(args.project, args.approved_task)
@@ -76,7 +98,7 @@ def main() -> int:
         result, error = None, "timeout"
         while lease.active() and monotonic() < deadline:
             try:
-                result, error = parse_receipt(incoming.get(timeout=min(.2, max(0, deadline - monotonic()))))
+                result, error = verify_receipt(incoming.get(timeout=min(.2, max(0, deadline - monotonic()))))
                 break
             except Empty:
                 continue

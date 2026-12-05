@@ -113,3 +113,16 @@ def test_failure_and_unexpected_activity_are_not_completion():
 @pytest.mark.parametrize("output", (b'{"type":"result","type":"result"}', b'\xff', b'[]'))
 def test_rejects_ambiguous_or_invalid_json(output):
     assert verify_output("claude", output, 0, "match", synthetic=True).failure == "invalid_output"
+
+
+def test_claude_plain_json_canary_is_opt_in_and_rejects_duplicate_keys():
+    envelope = {"type": "result", "subtype": "success", "is_error": False}
+    text = json.dumps({"answer": "agent-lab-ok", "nonce": "match"})
+    output = json.dumps(envelope | {"result": text}).encode()
+    assert verify_output("claude", output, 0, "match", synthetic=False, claude_text_result=True).failure is None
+    assert verify_output("claude", output, 0, "match", synthetic=False).failure == "verification_failed"
+
+    duplicate = '{"answer":"agent-lab-ok","nonce":"wrong","nonce":"match"}'
+    output = json.dumps(envelope | {"result": duplicate}).encode()
+    evidence = verify_output("claude", output, 0, "match", synthetic=False, claude_text_result=True)
+    assert evidence.failure == "invalid_output"

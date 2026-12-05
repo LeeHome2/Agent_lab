@@ -1,0 +1,31 @@
+# ADR 016 — Verify Claude's tool-free canary output
+
+The local Claude Pro canary runs in Windows Claude Code print mode. A
+fresh working directory, safe and restricted modes, an empty MCP
+configuration, and an allowlisted environment limit what the CLI sees.
+The official CLI uses its existing subscription sign-in. A Windows Job
+Object owns process cleanup, and the local supervisor owns the exact
+approved Task, renewable lease, and sanitized receipt.
+
+On 2026-12-05 the approved single attempt used Claude Code 2.1.336,
+Haiku 4.5, a 45-second limit, and the zero-retry setting. The runner
+returned verification_failed after 6,672 ms and PostgreSQL recorded one
+failed Run with queued, running, and failed Events. The wrapper invoked
+the CLI once. No HTTP-level live count or raw response was retained.
+
+With the same CLI and a loopback SSE fixture, --json-schema added the
+StructuredOutput tool despite the empty built-in tool list. A successful
+fixture response yielded one model POST and num_turns=2. This reproduces
+a failure mode of the original verifier, but the missing raw live
+response prevents attributing the live failure to that cause conclusively.
+
+The launcher now requests plain JSON and the verifier checks that JSON
+strictly against the exact synthetic answer and nonce. The revised command
+sent one model POST, supplied no tools, returned num_turns=1, and passed
+the verifier against the network-disabled SSE fixture. The existing
+structured-output contract remains the default for other callers.
+
+A subsequent live request needs fresh approval and a fresh task. The
+CLI's retry setting was verified against an offline HTTP 503 fixture.
+The native Windows launch does not independently count or interpose on
+encrypted live HTTP requests. Broader dispatch remains gated.

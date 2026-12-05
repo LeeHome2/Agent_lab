@@ -90,7 +90,7 @@ def _codex(stdout: bytes) -> tuple[dict, int]:
         raise ContractError("invalid_final_message") from exc
 
 
-def _claude(stdout: bytes):
+def _claude(stdout: bytes, text_result: bool):
     result = _object(stdout)
     if result.get("type") != "result":
         raise ValueError("Missing terminal result")
@@ -98,12 +98,14 @@ def _claude(stdout: bytes):
         raise ContractError("provider_error")
     if result.get("permission_denials"):
         raise ContractError("unexpected_activity")
+    if text_result:
+        return _object(result.get("result"))
     return result.get("structured_output")
 
 
 def verify_output(
     provider: Provider, stdout: bytes, exit_code: int, expected_nonce: str, *, synthetic: bool,
-    codex_final_message: bytes | None = None,
+    codex_final_message: bytes | None = None, claude_text_result: bool = False,
 ) -> ProbeEvidence:
     failure: Failure | None = None
     startup_warnings = 0
@@ -118,7 +120,7 @@ def verify_output(
             if provider == "codex":
                 response, startup_warnings = _codex(stdout)
             else:
-                response = _claude(stdout)
+                response = _claude(stdout, claude_text_result)
             if provider == "codex" and codex_final_message is not None:
                 try:
                     final_message = _object(codex_final_message)

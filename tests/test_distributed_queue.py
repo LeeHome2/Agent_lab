@@ -10,7 +10,7 @@ from sqlalchemy import func, select
 from app.models import Run, WorkerProject
 from app.provider_probe_worker import run_once
 from app.queue import PostgresQueue
-from app.subscription_probe_supervisor import parse_receipt
+from app.subscription_probe_supervisor import parse_claude_receipt, parse_receipt
 from app.recover_workers import prepare_restored_database
 from app.worker_gateway import app, get_db
 from app.worker_registry import enroll, issue, revoke
@@ -173,6 +173,18 @@ def test_receipt_requires_one_admitted_model_request_and_only_records_safe_metad
     assert "irrelevant_raw_data" not in result
     record["requests"]["inference_blocked"] = 1
     assert parse_receipt(json.dumps(record)) == (None, "verification_failed")
+
+
+def test_claude_receipt_requires_one_verified_turn_within_deadline():
+    receipt = {"failure": None, "turns": 1, "elapsed_ms": 2_000, "raw_response": "ignored"}
+    result, error = parse_claude_receipt(json.dumps(receipt))
+    assert error is None
+    assert result == {
+        "provider": "claude", "authentication": "claude_pro_subscription", "synthetic_input": True,
+        "model": "claude-haiku-4-5", "verified_turns": 1, "elapsed_ms": 2_000, "retry_budget": 0,
+    }
+    for invalid in ({"turns": 2}, {"turns": True}, {"elapsed_ms": 45_001}):
+        assert parse_claude_receipt(json.dumps(receipt | invalid)) == (None, "verification_failed")
 
 
 def test_expiry_requeues_distributed_work_and_never_falls_back_to_legacy(client, gateway, database):

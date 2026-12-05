@@ -1,5 +1,20 @@
 # Current state — 2026-12-05
 
+## Phase 7E.1 — approved Claude subscription attempt and offline correction
+
+The approved Claude Pro canary made one CLI attempt with a 45-second
+deadline and a zero-retry setting. It returned verification_failed in
+6.672 seconds. PostgreSQL recorded one failed Run and queued, running,
+and failed Events. No second live invocation was made.
+
+An offline reproduction with the official CLI showed that the original
+structured-output tool can report two turns for one model POST. The revised
+tool-free JSON command verified the answer and nonce in one turn and one
+loopback model POST. The live attempt's raw output and HTTP request count
+were not retained. See [ADR 016](decisions/016-claude-canary-output.md). A
+new approved live task is needed to verify the revised command. The Compose
+PostgreSQL pytest suite passed 63 tests and skipped the Windows-only case.
+
 ## Phase 7E — Claude subscription preflight
 
 Windows Claude Code 2.1.336 reported a first-party Claude Pro login via
