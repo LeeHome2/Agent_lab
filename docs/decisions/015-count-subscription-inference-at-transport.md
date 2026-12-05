@@ -62,7 +62,11 @@ inference endpoint.
 The full pinned CLI also built successfully. With Docker external
 networking disabled and a synthetic key, it admitted two startup
 reads and one Responses POST. The mock returned HTTP 503 and observed
-no automatic replay.
+no automatic replay. A second mock served the public catalog and
+observed exactly `GET /backend-api/codex/models`, followed by
+`POST /backend-api/codex/responses`. The local image
+`agent-lab-codex-subscription:policy-v1` passed the version marker
+and the offline 503 check. The image contains no subscription login.
 
 The Compose suite includes replay protection and sanitized receipt
 validation. Python launcher tests exercise stock-binary rejection,
