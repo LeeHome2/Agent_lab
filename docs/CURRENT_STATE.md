@@ -1,5 +1,25 @@
 # Current state — 2026-12-05
 
+## Phase 7D.3 — attempted one-shot subscription canary
+
+The isolated Linux CLI completed device login. Its ChatGPT account,
+rate-limit and model catalog reads succeeded before inference. The
+effective configuration used the first-party ChatGPT Codex URL and
+zero HTTP and stream retries. An unauthenticated TLS probe reached the
+ChatGPT host, and a second CONNECT was blocked.
+
+The single queue-backed run timed out within the 45-second limit. The
+relay accepted one encrypted TLS connection and denied seven additional
+connection attempts. It did not inspect HTTP traffic, so the first
+connection's inference submission status is unknown. No Codex result
+was verified and no second Worker execution was started.
+
+The QA API confirmed one failed Task, one failed Run at attempt 1, and
+the queued, running, and failed Events. The dedicated login container,
+relay, networks and image were removed. The core continues to route
+synthetic fixtures as before. See
+[ADR 014](decisions/014-codex-subscription-preflight.md).
+
 ## Phase 7D.2 — ChatGPT subscription preflight
 
 The operator selected ChatGPT subscription authentication for the local
@@ -14,9 +34,8 @@ account and rate-limit status without inference.
   returned HTTP 503 with the named provider's retry counts set to zero.
   This was a synthetic transport check.
 
-Device authentication in the isolated runner and validation of the
-combined subscription route remain open. The existing queue still
-runs only the bundled fixture. See
+At this checkpoint, device login and the combined subscription route
+were still pending. The existing queue ran only the bundled fixture. See
 [ADR 014](decisions/014-codex-subscription-preflight.md).
 
 ## Phase 7D.1 — live Codex preflight

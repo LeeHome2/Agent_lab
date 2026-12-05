@@ -44,3 +44,31 @@ the 45-second deadline, and fence results by lease ownership. Do not
 retry a failure, timeout, or ambiguous provider outcome. The durable
 queue continues to execute the synthetic fixture while these gates are
 pending.
+## One-shot subscription execution
+
+The isolated session completed device login and authenticated account,
+rate-limit and model catalog reads. The configured provider used
+`https://chatgpt.com/backend-api/codex`, ChatGPT authentication, and
+zero HTTP and stream retries. It used HTTPS streaming without
+WebSockets. A synthetic earlier test passed against a retryable HTTP
+503. Automatic review blocked a proposed mock test that would have
+received an authenticated bearer token. It was never executed.
+
+The live invocation kept TLS end to end to ChatGPT. The local gate
+handled CONNECT and opaque TLS only. A separate unauthenticated
+check received HTTP 401 through the first connection and HTTP 409
+when opening a second. The one tunnel budget was strict enough to
+block seven additional connection attempts during the real CLI launch.
+The CLI timed out without a verified result. Because the relay did not
+inspect TLS, whether the accepted connection carried an inference
+request cannot be determined. The coordinator did not replay the task.
+
+The API confirmed attempt 1 with terminal `Subscription canary:
+timeout` and Events in queued, running, failed order.
+QA Task `f3691183-0525-48af-9f86-2ff9040549c5` and Run `07424b0f-926d-45e0-a95d-c04f3a84d3d2` remain
+in the local test database. The isolated login environment was removed.
+
+Before any newly authorized live attempt, measure startup and inference
+connection requirements separately with synthetic credentials and find
+a way to distinguish read-only startup calls while retaining the
+single-inference budget. Keep live dispatch disabled pending that result.
