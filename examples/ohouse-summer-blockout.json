@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "basis": "assumed",
+  "room_width_mm": 4200,
+  "room_depth_mm": 3300,
+  "veranda_depth_mm": 1800,
+  "eave_projection_mm": 1100,
+  "door": {
+    "start_x_mm": 600,
+    "width_mm": 1800,
+    "pocket_start_x_mm": 2400,
+    "pocket_width_mm": 1800
+  },
+  "edge_seat": {
+    "x_mm": 2200,
+    "y_mm": 1500
+  },
+  "inner_seat": {
+    "x_mm": 2200,
+    "y_mm": 650
+  },
+  "section_x_mm": 2200,
+  "camera": {
+    "position_mm": [
+      1400,
+      -400,
+      1450
+    ],
+    "target_mm": [
+      2200,
+      1750,
+      1000
+    ],
+    "lens_mm": 35
+  }
+}

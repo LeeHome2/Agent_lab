@@ -49,12 +49,12 @@ class TaskIn(BaseModel):
 
     title: str = Field(min_length=1, max_length=200)
     payload: MockPayload = Field(default_factory=MockPayload)
-    required_capability: Literal["mock", "provider_probe", "data_lab"] | None = None
+    required_capability: Literal["mock", "provider_probe", "data_lab", "tedoori_ohouse"] | None = None
 
     @model_validator(mode="after")
-    def fixed_data_lab_payload(self):
-        if self.required_capability == "data_lab" and self.payload.model_fields_set:
-            raise ValueError("Data Lab tasks use the fixed Student Performance experiment and require an empty payload.")
+    def operator_configured_payload(self):
+        if self.required_capability in {"data_lab", "tedoori_ohouse"} and self.payload.model_fields_set:
+            raise ValueError("This local worker takes operator input and requires an empty task payload.")
         return self
 
 

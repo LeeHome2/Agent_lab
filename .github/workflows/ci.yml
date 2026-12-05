@@ -2,7 +2,7 @@ name: PostgreSQL and Data Lab
 
 on:
   push:
-    branches: [main, "phase7/provider-canary", "phase8/data-science-lab"]
+    branches: [main, "phase7/provider-canary", "phase8/data-science-lab", "phase9/tedoori-ohouse"]
   pull_request:
   workflow_dispatch:
 

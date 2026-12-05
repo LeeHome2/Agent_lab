@@ -193,6 +193,18 @@ function dataLabSummary(result) {
   return summary;
 }
 
+function ohouseSummary(result) {
+  const summary = element("div", null, "data-lab-result");
+  summary.append(
+    element("strong", "여름집 사양 검사 통과"),
+    element("p", result.basis === "assumed" ? "가정 치수 기반" : "제공 치수 기반"),
+    element("p", "마루 깊이 " + result.veranda_depth_mm + " mm · 처마 돌출 " + result.eave_projection_mm + " mm"),
+    element("p", "단면 X " + result.section_x_mm + " mm · 카메라 " + result.lens_mm + " mm"),
+    element("p", "입력 SHA-256 · " + result.source_sha256, "mono"),
+  );
+  return summary;
+}
+
 function runRecord(run) {
   const item = element("li");
   const info = element("div", null, "record-line");
@@ -207,6 +219,7 @@ function runRecord(run) {
     const name = run.error != null ? "오류 보기" : "결과 보기";
     details.append(element("summary", name));
     if (run.result?.kind === "data_lab" && run.error == null) details.append(dataLabSummary(run.result));
+    else if (run.result?.kind === "tedoori_ohouse" && run.error == null) details.append(ohouseSummary(run.result));
     else details.append(element("pre", run.error ?? JSON.stringify(run.result, null, 2)));
     item.append(details);
   }
@@ -252,6 +265,9 @@ function renderDetail(task, runs, events) {
   body.append(top, element("p", task.id, "mono detail-meta"));
   if (task.required_capability === "data_lab") {
     body.append(element("p", task.status === "queued" ? "로컬 Data Lab Worker 대기 중" : "Data Science · Student Performance", "record-meta"));
+  }
+  if (task.required_capability === "tedoori_ohouse") {
+    body.append(element("p", task.status === "queued" ? "로컬 오늘의집 Worker 대기 중" : "테두리 오늘의집 · 여름집 사양 검사", "record-meta"));
   }
   const last = runs.at(-1);
   if (task.status === "queued" || task.status === "running") {
@@ -508,9 +524,10 @@ $("next-page").addEventListener("click", () => {
 });
 $("add-project").addEventListener("click", () => openDialog("project-dialog"));
 function refreshTaskOptions() {
-  const dataLab = $("task-type").value === "data_lab";
-  $("mock-task-options").hidden = dataLab;
-  $("data-lab-task-note").hidden = !dataLab;
+  const type = $("task-type").value;
+  $("mock-task-options").hidden = type !== "mock";
+  $("data-lab-task-note").hidden = type !== "data_lab";
+  $("ohouse-task-note").hidden = type !== "tedoori_ohouse";
 }
 
 $("task-type").addEventListener("change", refreshTaskOptions);
@@ -530,8 +547,9 @@ onSubmit("project-form", async (form, dialog) => {
 });
 onSubmit("task-form", async (form, dialog) => {
   const body = { title: form.get("title") };
-  if (form.get("task_type") === "data_lab") {
-    body.required_capability = "data_lab";
+  const type = form.get("task_type");
+  if (type !== "mock") {
+    body.required_capability = type;
   } else {
     body.payload = { fail: form.has("fail"), delay_ms: Number(form.get("delay_ms") || 0) };
     if (form.get("message")) body.payload.message = form.get("message");

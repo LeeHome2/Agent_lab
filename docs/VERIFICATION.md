@@ -102,6 +102,15 @@ data_lab/.venv/Scripts/python.exe -m pytest data_lab -q
 See the [Data Lab guide](DATA_SCIENCE_LAB.md) for the reference values
 and [ADR 017](decisions/017-data-lab-local-storage.md) for storage boundaries.
 
+## Phase 9.1 gates
+
+Run the [Tedoori summer-house brief](OHOUSE_SUMMER_BRIEF.md) through its
+dedicated local Worker. Confirm the task waits without the Worker, a
+successful run persists the assumed basis and input SHA-256, and a bad
+section line produces one failed Run with an actionable error. Check
+project scoping and confirm Mock and provider workers leave the task queued.
+No rendering is required for this spec-only milestone.
+
 ## Later gates
 Before running real providers, verify identity, authorization and approvals.
 A blocking executor must supervise heartbeats independently. Real task

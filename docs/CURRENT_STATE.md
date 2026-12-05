@@ -1,5 +1,21 @@
 # Current state — 2026-12-05
 
+## Phase 9.1 — Tedoori summer-house brief validation
+
+The first project adapter is the [Tedoori summer-house brief](OHOUSE_SUMMER_BRIEF.md).
+The sample contains assumed dimensions. A project-scoped local Worker
+validates the porch, eave line, two seating positions, sliding-door pocket,
+section line and shared camera definition, and records selected dimensions
+and the input checksum in Core. [ADR 018](decisions/018-ohouse-brief-validation.md)
+documents the read-only input boundary.
+
+An isolated Compose stack passed Alembic drift and Core pytest (98 passed,
+one Windows-only case skipped in Docker). A Chrome console run confirmed
+queued, running and completed Events, a successful Run and its input digest.
+The PostgreSQL suite also verified a failed Run with a bad section line.
+This milestone stops at spec validation. Authored dimensions, Blender
+blockout and booklet figures remain pending.
+
 ## Phase 8.3 — Data Lab queue and console verified locally
 
 The console can queue the fixed UCI Student Performance experiment.

@@ -78,6 +78,20 @@ services:
           create_host_path: false
       - data_lab_store:/data
 
+  ohouse-worker:
+    <<: *app
+    profiles: ["ohouse"]
+    entrypoint: ["python", "-m", "app.ohouse_worker", "--spec", "/input/scene_spec.json"]
+    command: ["--help"]
+    depends_on: *app-dependencies
+    volumes:
+      - type: bind
+        source: ${AGENT_LAB_OHOUSE_SPEC:-./examples/ohouse-summer-blockout.json}
+        target: /input/scene_spec.json
+        read_only: true
+        bind:
+          create_host_path: false
+
   worker-gateway:
     <<: *app
     profiles: ["worker-gateway"]

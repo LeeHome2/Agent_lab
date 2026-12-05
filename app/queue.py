@@ -13,6 +13,7 @@ LEASE_DURATION = timedelta(seconds=30)
 MAX_ATTEMPTS = 3
 PROVIDER_PROBE = "provider_probe"
 DATA_LAB = "data_lab"
+TEDOORI_OHOUSE = "tedoori_ohouse"
 LEASE_EXPIRED_ERROR = "Worker execution lease expired"
 
 
@@ -54,6 +55,12 @@ class PostgresQueue:
     def claim_data_lab(self, project_id: UUID) -> Claim | None:
         return self._claim(
             "local-data-lab", Task.required_capability == DATA_LAB, Task.project_id == project_id, renewable=True,
+        )
+
+    def claim_ohouse(self, project_id: UUID) -> Claim | None:
+        return self._claim(
+            "local-tedoori-ohouse", Task.required_capability == TEDOORI_OHOUSE,
+            Task.project_id == project_id, renewable=True,
         )
 
     def claim_subscription_probe(self, project_id: UUID, task_id: UUID) -> Claim | None:

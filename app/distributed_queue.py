@@ -5,7 +5,10 @@ from sqlalchemy import exists, func, select
 from sqlalchemy.orm import Session
 
 from app.models import Run, Status, Task, WorkerCredential, WorkerNode, WorkerProject
-from app.queue import DATA_LAB, LEASE_DURATION, LEASE_EXPIRED_ERROR, PROVIDER_PROBE, PostgresQueue, lease_deadline, start_run
+from app.queue import (
+    DATA_LAB, LEASE_DURATION, LEASE_EXPIRED_ERROR, PROVIDER_PROBE, TEDOORI_OHOUSE,
+    PostgresQueue, lease_deadline, start_run,
+)
 from app.worker_queue import Claim, QueueUnavailable
 
 OFFLINE_AFTER = timedelta(seconds=45)
@@ -80,6 +83,8 @@ def routing_status(session: Session, task: Task) -> dict:
         return {"required_capability": capability, "waiting_reason": "awaiting_local_probe"}
     if capability == DATA_LAB:
         return {"required_capability": capability, "waiting_reason": "awaiting_local_data_lab"}
+    if capability == TEDOORI_OHOUSE:
+        return {"required_capability": capability, "waiting_reason": "awaiting_local_ohouse"}
     now = database_time(session)
     eligible = (
         select(WorkerNode.last_seen_at)

@@ -17,6 +17,7 @@ COPY app ./app
 COPY alembic.ini ./
 COPY alembic ./alembic
 COPY tests ./tests
+COPY examples/ohouse-summer-blockout.json ./examples/ohouse-summer-blockout.json
 COPY --from=wallpaper /wallpaper/dist/gallery ./wallpaper_dist/gallery
 COPY --from=wallpaper /wallpaper/dist/live ./wallpaper_dist/live
 

@@ -39,7 +39,8 @@ class Task(Base):
             name="task_status",
         ),
         CheckConstraint(
-            "required_capability IN ('mock', 'provider_probe', 'data_lab')", name="task_worker_capability",
+            "required_capability IN ('mock', 'provider_probe', 'data_lab', 'tedoori_ohouse')",
+            name="task_worker_capability",
         ),
         Index("ix_tasks_queue", "status", "created_at", "id"),
         Index("ix_tasks_project_created", "project_id", "created_at", "id"),
