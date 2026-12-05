@@ -16,3 +16,16 @@ Read [current state](docs/CURRENT_STATE.md), [roadmap](docs/ROADMAP.md), and [ar
 
 ## Current visualization refinement
 Read [dual-monitor specification](docs/DUAL_MONITOR_WALLPAPER.md) and [Codex handoff](docs/CODEX_DUAL_MONITOR_HANDOFF.md). Preserve Phase 4; gallery-only work must not rewrite backend. Phase 5 live sync/security gates still apply.
+
+## Agent roles
+Two agents work on this repository with separate responsibilities. The user approves every merge, push and role change.
+
+| Agent | Role | Branches | Writes |
+| --- | --- | --- | --- |
+| Codex | Implementer: builds milestones from `docs/CODEX_*_HANDOFF.md` | `phase*/`, `feature/` | Code, tests, migrations, CURRENT_STATE.md and ADRs for its milestone |
+| Claude | Independent reviewer and documentation curator | `review/`, `docs/` | `docs/reviews/`, handoff drafts, PR comments; no changes to `app/`, `alembic/`, `tests/` or `wallpaper/src/` |
+
+- Claude reviews implementation branches against [verification](docs/VERIFICATION.md): tests actually executed versus not run, code/document mismatches, missing ADRs, contract and security risks. Findings go to `docs/reviews/<branch>-<date>.md` or PR comments; Claude does not fix implementation code itself.
+- The implementer and the reviewer of a milestone must be different agents or sessions.
+- Claude keeps the Notion Task Tracker aligned with Git evidence. Git remains the source of truth; Notion status never claims more than Git shows.
+- Use a separate worktree per agent so working trees never overlap. Neither agent rewrites, rebases or pushes another agent's branch.
