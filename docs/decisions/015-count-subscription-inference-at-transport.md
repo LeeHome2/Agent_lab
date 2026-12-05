@@ -96,3 +96,18 @@ API/DB credential within the worker. Label the disposable container
 `org.agentlab.subscription-canary=true`. Pass the new Project and Task
 IDs to the queue bridge after approval. Leave the existing failed Task
 as the previous attempt's evidence.
+
+## Approved live result — 2026-12-05
+
+The isolated Linux worker authenticated with ChatGPT, confirmed its available
+usage window and used `gpt-6.2-sol`. The approved synthetic Task
+`5f863458-df8b-47fd-8597-b4f9de3b9813` completed through the local queue. Run
+`bdc7adf8-83a6-4b70-bce6-85dcb5ab14fa` was its only attempt. The host launcher
+measured 4.34 seconds against a 45-second deadline.
+
+The client admitted three startup reads and one model POST. No second
+inference attempt was recorded. Two other requests were blocked and one
+startup warning was counted. The verifier matched the random challenge
+between the JSONL turn and final file. The queue and runner retained
+only outcome metadata, and the disposable container and temporary
+credential storage were removed.

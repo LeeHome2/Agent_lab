@@ -1,5 +1,26 @@
 # Current state — 2026-12-05
 
+## Phase 7D.5 — verified one-shot Codex subscription canary
+
+The approved run checked ChatGPT account authentication, a usable usage
+window, and model availability from the isolated Linux Worker before
+claiming a new Task. The runtime used the request-level policy from
+[ADR 015](decisions/015-count-subscription-inference-at-transport.md).
+The relay allowed ChatGPT and blocked the public API and login refresh
+destinations during execution.
+
+The queue-backed synthetic challenge completed in 4.34 seconds as measured
+by the host launcher. The guard admitted three startup reads and one
+model POST, recorded no second inference attempt and blocked two other
+requests. The JSONL output and final file matched the same challenge.
+PostgreSQL persisted one completed Run at attempt 1 and ordered queued,
+running, and completed Events. The earlier failed Task remained failed.
+The disposable Worker, temporary login and relay were removed.
+
+This verifies the supervised Codex subscription path for one synthetic
+task. Live Claude validation and unattended routing remain pending and
+require separate approval.
+
 ## Phase 7D.4 — separate startup reads and model requests
 
 The connection-limit reproduction confirmed that a catalog read can
@@ -22,8 +43,8 @@ already exists. No database migration was needed.
 - Four offline Python launcher tests passed. Compose health and Alembic
   checks passed. PostgreSQL pytest passed 60 tests with one
   Windows-only skip and the existing Starlette/httpx warning.
-- No model was called during the repair. Wait for explicit approval
-  before any new device login or live submission.
+- No model was called during the repair. The approved validation
+  that followed is recorded above.
 
 ## Phase 7D.3 — attempted one-shot subscription canary
 

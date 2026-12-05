@@ -108,8 +108,9 @@ single-connection cap. The refactored
 [request-level policy](decisions/015-count-subscription-inference-at-transport.md)
 separates read-only startup traffic from the single model request. The
 pinned CLI and local Docker image passed offline verification, including
-a retryable HTTP 503 with no second model POST. A live rerun awaits fresh
-approval and isolated subscription authentication.
+a retryable HTTP 503 with no second model POST. The approved live rerun
+completed one queue-backed synthetic task using ChatGPT subscription
+authentication. See the [live receipt](decisions/015-count-subscription-inference-at-transport.md#approved-live-result--2026-12-05).
 
 ## Gate before a live provider canary
 
