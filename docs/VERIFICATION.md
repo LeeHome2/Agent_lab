@@ -87,7 +87,8 @@ data_lab/.venv/Scripts/python.exe -m pytest data_lab -q
 
 - Confirm the standalone CLI disables MLflow telemetry before import.
   The test removes the CI and pytest environment flags, runs the real
-  CLI entry point with network calls denied, and checks MLflow's client.
+  CLI entry point with network calls denied, checks flags at first import,
+  and confirms that MLflow has no telemetry client.
 - Repeat the public dataset run twice. Compare dataset, split and lock
   SHA-256 fingerprints, holdout metrics, and model artifact SHA-256.
   Verify MLflow's Run status, metrics and artifact readback.

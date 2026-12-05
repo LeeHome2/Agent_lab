@@ -3,8 +3,10 @@
 ## Phase 8.2 — review follow-up and hash-locked verification
 
 The local CLI now disables MLflow telemetry before its first import. A
-clean-process regression strips automatic pytest and CI opt-outs, denies
-socket calls, and verifies MLflow has no telemetry client. Earlier Phase
+clean-process regression strips automatic pytest and CI opt-outs and denies
+socket calls. It checks both opt-out flags at the first MLflow import and
+verifies that no telemetry client was initialized. A temporary copy with
+the previous configuration failed this test before import. Earlier Phase
 8.1 runs used an ineffective setting. Actual outbound telemetry from those
 runs was not measured.
 

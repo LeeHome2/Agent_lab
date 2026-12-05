@@ -96,17 +96,31 @@ def test_standalone_cli_disables_mlflow_telemetry(tmp_path):
         }
     }
     script = '''
+import os
 import runpy
 import sys
+from importlib.abc import MetaPathFinder
 from unittest.mock import patch
 
+
+class VerifyTelemetryBeforeImport(MetaPathFinder):
+    def find_spec(self, fullname, path=None, target=None):
+        if fullname == 'mlflow' and (
+            os.environ.get('MLFLOW_DISABLE_TELEMETRY') != 'true'
+            or os.environ.get('DO_NOT_TRACK') != 'true'
+        ):
+            raise RuntimeError('MLflow telemetry opt-out is missing at import')
+
+
+sys.meta_path.insert(0, VerifyTelemetryBeforeImport())
 sys.argv = ['student_performance', '--csv', sys.argv[1], '--output', sys.argv[2]]
 with (patch('socket.socket.connect', side_effect=OSError('offline fixture')),
       patch('socket.socket.connect_ex', side_effect=OSError('offline fixture')),
       patch('socket.getaddrinfo', side_effect=OSError('offline fixture'))):
     runpy.run_module('data_lab.student_performance', run_name='__main__')
     from mlflow.telemetry import get_telemetry_client
-    assert get_telemetry_client() is None, 'MLflow telemetry client was initialized'
+    if get_telemetry_client() is not None:
+        raise RuntimeError('MLflow telemetry client was initialized')
 '''
     result = subprocess.run(
         [sys.executable, '-c', script, str(source), str(tmp_path / 'tracking')],
