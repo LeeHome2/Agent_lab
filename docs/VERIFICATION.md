@@ -12,8 +12,9 @@ docker compose exec -T api python -m pytest -q
 Check migrate exited 0, DB/API healthy, worker running, /console/ and queued→running→completed/failed/cancelled history. Do not delete DB volumes. If Docker unavailable, record that instead of claiming tests passed.
 
 The [GitHub workflow](../.github/workflows/ci.yml) runs Compose, health,
-Alembic drift checks and PostgreSQL pytest on the default branch, the
-active Phase 7 branch and pull requests. It generates a fresh database
+Alembic drift checks and PostgreSQL pytest on the default branch, Phase 7,
+Phase 8 and pull requests. Separate Windows and Linux jobs install the
+Data Lab lock and run its tests. It generates a fresh database
 password for each job unless `AGENT_LAB_CI_POSTGRES_PASSWORD` is set as
 an Actions secret. It configures both `AGENT_LAB_POSTGRES_PASSWORD` and the
 URL-encoded `AGENT_LAB_DATABASE_URL`. Local Compose uses its default credentials when both settings are
@@ -71,9 +72,33 @@ Check PostgreSQL refuses a second subscription claim for the same Task.
 The live gate requires fresh approval, a new Task, authenticated
 preflight, a 45-second deadline and no replay.
 
+## Phase 8 gates
+
+Create a separate Python 3.12 environment and install the hash-pinned
+lock. Root pytest discovers Core's `tests/`. Invoke the Data Lab suite
+explicitly in its own environment.
+
+```powershell
+py -3.12 -m venv data_lab/.venv
+data_lab/.venv/Scripts/python.exe -m pip install --require-hashes --only-binary=:all: -r data_lab/requirements.lock
+data_lab/.venv/Scripts/python.exe -m pip check
+data_lab/.venv/Scripts/python.exe -m pytest data_lab -q
+```
+
+- Confirm the standalone CLI disables MLflow telemetry before import.
+  The test removes the CI and pytest environment flags, runs the real
+  CLI entry point with network calls denied, and checks MLflow's client.
+- Repeat the public dataset run twice. Compare dataset, split and lock
+  SHA-256 fingerprints, holdout metrics, and model artifact SHA-256.
+  Verify MLflow's Run status, metrics and artifact readback.
+- Confirm that G1 and G2 never enter the feature set, the training split
+  alone fits preprocessing, and both support categories reach the model.
+
+See the [Data Lab guide](DATA_SCIENCE_LAB.md) for the reference values
+and [ADR 017](decisions/017-data-lab-local-storage.md) for storage boundaries.
+
 ## Later gates
 Before running real providers, verify identity, authorization and approvals.
 A blocking executor must supervise heartbeats independently. Real task
 completion requires task-specific verification evidence, beyond process
-exit status. Data science requires reproducible splits, no preprocessing
-leakage, metrics and versioned artifacts.
+exit status.

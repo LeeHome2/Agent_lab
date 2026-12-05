@@ -7,6 +7,7 @@ import io
 import json
 import os
 import platform
+from contextlib import suppress
 from importlib.metadata import version
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -70,6 +71,7 @@ def evaluate(source: bytes) -> tuple[dict, object]:
     evidence = {
         "dataset_doi": DATASET_DOI,
         "dataset_sha256": hashlib.sha256(source).hexdigest(),
+        "dependency_lock_sha256": hashlib.sha256(Path(__file__).with_name("requirements.lock").read_bytes()).hexdigest(),
         "target": TARGET,
         "features": list(FEATURES),
         "train_rows": len(train),
@@ -87,7 +89,9 @@ def evaluate(source: bytes) -> tuple[dict, object]:
 
 
 def track(output: Path, evidence: dict, model: object) -> str:
-    os.environ["MLFLOW_ENABLE_TELEMETRY"] = "false"
+    # MLflow initializes its telemetry client on import.
+    os.environ["MLFLOW_DISABLE_TELEMETRY"] = "true"
+    os.environ["DO_NOT_TRACK"] = "true"
     from mlflow import MlflowClient
     from mlflow.exceptions import MlflowException
     from sqlalchemy.engine import URL
@@ -110,7 +114,10 @@ def track(output: Path, evidence: dict, model: object) -> str:
 
     run_id = client.create_run(experiment_id, run_name="median-vs-ridge").info.run_id
     try:
-        for key in ("dataset_doi", "dataset_sha256", "split_sha256", "seed", "test_fraction", "train_rows", "test_rows"):
+        for key in (
+            "dataset_doi", "dataset_sha256", "dependency_lock_sha256", "split_sha256",
+            "seed", "test_fraction", "train_rows", "test_rows",
+        ):
             client.log_param(run_id, key, evidence[key])
         for name, value in evidence["metrics"].items():
             client.log_metric(run_id, name, value)
@@ -123,7 +130,8 @@ def track(output: Path, evidence: dict, model: object) -> str:
             client.log_artifacts(run_id, workspace)
         client.set_terminated(run_id, status="FINISHED")
     except Exception:
-        client.set_terminated(run_id, status="FAILED")
+        with suppress(Exception):
+            client.set_terminated(run_id, status="FAILED")
         raise
     return run_id
 

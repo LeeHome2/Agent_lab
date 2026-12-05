@@ -1,5 +1,25 @@
 # Current state — 2026-12-05
 
+## Phase 8.2 — review follow-up and hash-locked verification
+
+The local CLI now disables MLflow telemetry before its first import. A
+clean-process regression strips automatic pytest and CI opt-outs, denies
+socket calls, and verifies MLflow has no telemetry client. Earlier Phase
+8.1 runs used an ineffective setting. Actual outbound telemetry from those
+runs was not measured.
+
+A clean Windows Python 3.12 environment installed the 58-entry lock with
+`pip --require-hashes --only-binary=:all:` and passed `pip check`. The
+Data Lab suite passed eight tests. The current Core source passed 87
+PostgreSQL tests with one Windows-only skip, and default root discovery
+collected only Core tests. Actionlint passed the Windows/Linux CI matrix.
+
+The real public-data benchmark ran twice with socket calls denied. The
+split, metrics and model artifact matched both reruns and the Phase 8.1
+reference values. The local MLflow evidence includes the dependency lock
+SHA-256. [ADR 017](decisions/017-data-lab-local-storage.md) defines the
+storage boundary. Agent Core queue and console routing remain pending.
+
 ## Phase 8.1 — Student Performance baseline verified
 
 The [Data Science Lab baseline](DATA_SCIENCE_LAB.md) runs locally with an

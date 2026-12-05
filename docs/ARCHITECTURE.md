@@ -38,4 +38,8 @@ to claim a task that already has a Run. See
 the [current validation status](CURRENT_STATE.md).
 
 ## Storage and transport
-PostgreSQL is canonical. Large artifacts stay outside JSONB, with references and checksums. Live observation uses a snapshot and resumable HTTP pull with commit-safe opaque cursors, reconnect and stale handling. Consider SSE for a future one-way push transport if it meets operational needs. Only sanitized metadata reaches wallpaper clients; separate read-only credentials from worker and management privileges.
+PostgreSQL is canonical for Agent Core Task, Run and Event state. The Phase 8
+standalone Data Lab keeps MLflow metadata and artifacts in a local SQLite and
+filesystem store. [ADR 017](decisions/017-data-lab-local-storage.md) defines
+the boundary for future queue integration. Large artifacts stay outside JSONB,
+with references and checksums. Live observation uses a snapshot and resumable HTTP pull with commit-safe opaque cursors, reconnect and stale handling. Consider SSE for a future one-way push transport if it meets operational needs. Only sanitized metadata reaches wallpaper clients; separate read-only credentials from worker and management privileges.

@@ -13,15 +13,26 @@ student.zip. From the repository root on Windows, run the commands below.
 
 ```powershell
 py -3.12 -m venv data_lab/.venv
-data_lab/.venv/Scripts/python.exe -m pip install -r data_lab/requirements.txt
+data_lab/.venv/Scripts/python.exe -m pip install --require-hashes --only-binary=:all: -r data_lab/requirements.lock
 data_lab/.venv/Scripts/python.exe -m data_lab.student_performance --csv data_lab/student-mat.csv
 ```
 
-The output includes the MLflow Run ID, data and split SHA-256 fingerprints,
-package versions and metrics. SQLite and artifacts live in data_lab/local/
+The output includes the MLflow Run ID, data, split and dependency lock
+SHA-256 fingerprints, package versions and metrics. SQLite and artifacts live in data_lab/local/
 by default. Add --output with a local path to choose a different directory.
 The Run contains evaluation.json and a fitted ridge.joblib pipeline. Treat
 the model as a local research artifact and load only artifacts you trust.
+The runner opts out of MLflow telemetry before import. See the
+[local storage decision](decisions/017-data-lab-local-storage.md).
+
+## Dependency lock
+
+Regenerate the checked-in lock in a Python 3.12 environment when direct
+requirements change. Verify a clean install on Windows and Linux.
+
+```powershell
+uv pip compile --universal --python-version 3.12 --generate-hashes data_lab/requirements.txt -o data_lab/requirements.lock
+```
 
 ## Verified baseline
 
@@ -42,6 +53,17 @@ reports and model artifacts. The run IDs were
 `d950058dc71e45df8a1480612a3ac781` and `6a700f8b446e4bd09b62093d71060608`.
 Three tests passed with `python -m pytest data_lab -q` in an environment
 that includes the experiment requirements and pytest.
+
+### Review follow-up reproduction
+
+Two additional runs from a clean hash-locked Windows environment matched
+the original split, scores and model SHA-256. Their local Run IDs are
+`6b9681ca454f43b08d4d615be0bd7516` and `fa7f20171b2842bdb712d8d074036dee`.
+Both record dependency lock SHA-256
+`9a6dbbe2ab1bf91ec95ef818ba2d8fa4f38b1ce530e2d35b319b77df38e9ecf7`.
+The reruns denied socket calls and confirmed no MLflow telemetry client.
+Earlier baseline runs used an ineffective opt-out. Any actual outbound
+telemetry from those earlier runs is unverified.
 
 ## Evaluation protocol
 
