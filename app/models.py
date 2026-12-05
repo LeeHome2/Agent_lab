@@ -4,7 +4,7 @@ from uuid import UUID, uuid4
 
 from sqlalchemy import (
     BigInteger, Boolean, CheckConstraint, DateTime, ForeignKey, ForeignKeyConstraint,
-    FetchedValue, Identity, Index, Integer, LargeBinary, String, Text, UniqueConstraint, func, text,
+    FetchedValue, Float, Identity, Index, Integer, LargeBinary, String, Text, UniqueConstraint, func, text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
@@ -88,6 +88,16 @@ class Run(Base):
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     result: Mapped[dict | None] = mapped_column(JSONB(none_as_null=True))
     error: Mapped[str | None] = mapped_column(Text)
+
+
+class WorkerSample(Base):
+    __tablename__ = "worker_samples"
+
+    worker_id: Mapped[str] = mapped_column(String(160), primary_key=True)
+    run_id: Mapped[UUID | None] = mapped_column(ForeignKey("runs.id"))
+    sampled_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    cpu_percent: Mapped[float | None] = mapped_column(Float)
+    rss_bytes: Mapped[int | None] = mapped_column(BigInteger)
 
 
 class WorkerNode(Base):

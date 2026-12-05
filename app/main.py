@@ -14,6 +14,7 @@ from app.db import get_sessions
 from app.distributed_queue import operational_status, routing_status
 from app.exports import stream_task_csv
 from app.models import Event, Project, Run, SceneEventClock, Status, Task
+from app.operations import read_operations
 from app.queue import MAX_ATTEMPTS, transition
 from app.scene import SceneProject, SceneState, configured_scene_projects, read_scene, scene_scope
 from app.scene_events import SceneReplay, SnapshotRequired, read_replay
@@ -74,6 +75,19 @@ def get_scene_projects(request: Request, response: Response) -> tuple[SceneProje
 
 
 SceneProjects = Annotated[tuple[SceneProject, ...], Depends(get_scene_projects)]
+
+
+@app.get("/operations/workers")
+def get_worker_operations(db: Database, request: Request, response: Response):
+    if request.url.hostname not in {"localhost", "127.0.0.1", "::1"}:
+        raise HTTPException(status_code=403, detail="Operations API requires a loopback host")
+    response.headers["Cache-Control"] = "no-store"
+    return read_operations(db)
+
+
+@app.get("/scene/operations")
+def get_scene_operations(db: Database, projects: SceneProjects):
+    return read_operations(db, scene_projects={project.project_id: project.label for project in projects})
 
 
 @app.get("/scene/snapshot", response_model=SceneState, response_model_exclude_none=True)

@@ -103,8 +103,11 @@ def main() -> None:
     signal.signal(signal.SIGTERM, request_stop)
     worker_id = f"{socket.gethostname()}:{os.getpid()}"
     logger.info("Worker %s started", worker_id)
-    run_worker(configured_queue(), worker_id, stop,
-               distributed=os.getenv("WORKER_QUEUE_BACKEND") == "distributed")
+    from app.worker_sampling import sample_worker
+
+    queue = configured_queue()
+    with sample_worker(queue, worker_id=worker_id):
+        run_worker(queue, worker_id, stop, distributed=os.getenv("WORKER_QUEUE_BACKEND") == "distributed")
 
 
 if __name__ == "__main__":

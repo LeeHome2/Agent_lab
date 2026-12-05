@@ -167,7 +167,10 @@ def run_claimed_fixture(
             return ProbeEvidence(provider, "stopped", True)
         try:
             if evidence.failure is None:
-                lease.queue.finish(lease.claim, result=asdict(evidence))
+                result = asdict(evidence)
+                if evidence.token_usage is None:
+                    result.pop("token_usage")
+                lease.queue.finish(lease.claim, result=result)
             else:
                 lease.queue.finish(lease.claim, error=f"Synthetic provider probe: {evidence.failure}")
         except (LeaseExpired, RunCancelled):

@@ -32,6 +32,22 @@ h1, h2, p { margin: 0; }
   margin-inline: auto;
 }
 
+.worker-operations {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem 1rem;
+  margin-bottom: .65rem;
+  padding: .55rem .75rem;
+  border: 1px solid var(--line);
+  border-radius: .55rem;
+  background: #1b2821;
+  color: var(--muted);
+  font-size: .8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.worker-operations strong { color: var(--mint); }
+
 .hero {
   display: flex;
   justify-content: space-between;

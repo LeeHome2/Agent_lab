@@ -79,6 +79,12 @@ button.danger:hover:not(:disabled) { border-color: #a62f43; background: #fce8ed;
 .dot.cancelled { background: #657595; }
 .panels { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(19rem, 1fr); align-items: start; gap: 1rem; }
 .panel { min-width: 0; color: #1c2929; background: var(--card); border: 1px solid var(--rule); border-radius: .72rem; }
+.worker-panel { margin-bottom: 1.15rem; }
+.worker-note { padding: .65rem 1rem; color: var(--muted); font-size: .81rem; }
+.worker-usage { border-top: 1px solid var(--rule); }
+.worker-usage summary { padding: .7rem 1rem; cursor: pointer; color: var(--accent); font-weight: 650; }
+.worker-panel td { font-variant-numeric: tabular-nums; }
+.worker-panel td:nth-child(n+4) { white-space: nowrap; }
 .panel-header {
   display: flex; align-items: center; justify-content: space-between; gap: .65rem;
   padding: 1rem; border-bottom: 1px solid var(--rule);

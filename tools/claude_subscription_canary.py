@@ -125,6 +125,7 @@ def main() -> int:
                 failure = evidence.failure
                 if failure is None:
                     record["turns"] = 1
+                    record["token_usage"] = evidence.token_usage
             record.update(failure=failure, elapsed_ms=round((monotonic() - started) * 1000))
 
     print(json.dumps(record))

@@ -6,6 +6,7 @@
   <title>Agent Living Lab · 운영 화면</title>
   <link rel="stylesheet" href="./console.css">
   <script src="./console.js" defer></script>
+  <script src="./worker-operations.js" defer></script>
 </head>
 <body>
   <header class="topbar">
@@ -29,6 +30,28 @@
         </div>
       </header>
       <p id="notice" role="status" class="notice" hidden></p>
+      <section class="panel worker-panel" aria-labelledby="worker-heading">
+        <div class="panel-header">
+          <h2 id="worker-heading">Worker 운영 현황</h2>
+          <span id="worker-summary" class="filter-label" role="status">조회 중</span>
+        </div>
+        <div class="table-wrap" tabindex="0" aria-label="Worker별 현재 작업과 사용량">
+          <table>
+            <thead><tr><th scope="col">Worker</th><th scope="col">상태</th><th scope="col">현재 작업</th><th scope="col">CPU</th><th scope="col">메모리</th><th scope="col">토큰</th></tr></thead>
+            <tbody id="worker-rows"></tbody>
+          </table>
+        </div>
+        <p class="worker-note">CPU는 논리 코어 1개 기준입니다. 메모리는 Worker 프로세스의 RSS이며 하위 프로세스와 GPU는 포함되지 않습니다.</p>
+        <details class="worker-usage">
+          <summary>최근 모델 실행과 토큰 사용량</summary>
+          <div class="table-wrap" tabindex="0" aria-label="최근 모델 실행별 토큰 사용량">
+            <table>
+              <thead><tr><th scope="col">모델 실행</th><th scope="col">입력</th><th scope="col">출력</th><th scope="col">캐시 읽기</th><th scope="col">캐시 생성</th></tr></thead>
+              <tbody id="worker-usage-rows"></tbody>
+            </table>
+          </div>
+        </details>
+      </section>
       <div class="metrics" aria-label="상태별 작업 수" id="metrics">
         <button type="button" data-status="" aria-pressed="true" disabled><span>전체</span><strong>—</strong></button>
         <button type="button" data-status="queued" aria-pressed="false" disabled><span><i class="dot queued"></i>대기</span><strong>—</strong></button>

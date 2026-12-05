@@ -20,6 +20,25 @@ class ProbeEvidence:
     failure: Failure | None
     synthetic: bool
     startup_warning_count: int = 0
+    token_usage: dict[str, int] | None = None
+
+
+def verified_usage(value) -> dict[str, int] | None:
+    if not isinstance(value, dict):
+        return None
+    counts = {}
+    for field in ("input_tokens", "output_tokens", "cached_input_tokens", "cache_creation_input_tokens"):
+        count = value.get(field)
+        if type(count) is int and 0 <= count <= 1_000_000_000:
+            counts[field] = count
+    return counts if {"input_tokens", "output_tokens"} <= counts.keys() else None
+
+
+def _claude_usage(result: dict) -> dict[str, int] | None:
+    usage = result.get("usage")
+    if not isinstance(usage, dict):
+        return None
+    return verified_usage({**usage, "cached_input_tokens": usage.get("cache_read_input_tokens")})
 
 
 class ContractError(ValueError):
@@ -44,10 +63,11 @@ def _object(value: str | bytes) -> dict:
     return data
 
 
-def _codex(stdout: bytes) -> tuple[dict, int]:
+def _codex(stdout: bytes) -> tuple[dict, int, dict[str, int] | None]:
     thread_started = started = completed = False
     message = None
     startup_warnings = 0
+    usage = None
     for line in stdout.splitlines():
         event = _object(line)
         kind = event.get("type")
@@ -61,6 +81,7 @@ def _codex(stdout: bytes) -> tuple[dict, int]:
             if not started:
                 raise ValueError("Turn never started")
             completed = True
+            usage = verified_usage(event.get("usage"))
         elif kind in ("item.started", "item.updated", "item.completed"):
             item = event.get("item")
             if not isinstance(item, dict):
@@ -86,7 +107,7 @@ def _codex(stdout: bytes) -> tuple[dict, int]:
     if not isinstance(message, str):
         raise ContractError("missing_final_message")
     try:
-        return _object(message), startup_warnings
+        return _object(message), startup_warnings, usage
     except (ValueError, TypeError, RecursionError) as exc:
         raise ContractError("invalid_final_message") from exc
 
@@ -106,7 +127,7 @@ def _claude_result(stdout: bytes) -> dict:
     return result
 
 
-def _verify_claude_text(stdout: bytes, nonce: str) -> None:
+def _verify_claude_text(stdout: bytes, nonce: str) -> dict[str, int] | None:
     try:
         result = _claude_result(stdout)
     except ContractError:
@@ -123,6 +144,7 @@ def _verify_claude_text(stdout: bytes, nonce: str) -> None:
     turns = result.get("num_turns")
     if type(turns) is not int or turns != 1:
         raise ContractError("unexpected_turn_count")
+    return _claude_usage(result)
 
 
 def verify_output(
@@ -131,6 +153,7 @@ def verify_output(
 ) -> ProbeEvidence:
     failure: Failure | None = None
     startup_warnings = 0
+    usage = None
     if len(stdout) > OUTPUT_LIMIT or (
         codex_final_message is not None and len(codex_final_message) > OUTPUT_LIMIT
     ):
@@ -140,12 +163,13 @@ def verify_output(
     else:
         try:
             if provider == "claude" and claude_text_result:
-                _verify_claude_text(stdout, expected_nonce)
-                return ProbeEvidence(provider, None, synthetic)
+                usage = _verify_claude_text(stdout, expected_nonce)
+                return ProbeEvidence(provider, None, synthetic, token_usage=usage)
             if provider == "codex":
-                response, startup_warnings = _codex(stdout)
+                response, startup_warnings, usage = _codex(stdout)
             else:
-                response = _claude_result(stdout).get("structured_output")
+                result = _claude_result(stdout)
+                response, usage = result.get("structured_output"), _claude_usage(result)
             if provider == "codex" and codex_final_message is not None:
                 try:
                     final_message = _object(codex_final_message)
@@ -159,4 +183,4 @@ def verify_output(
             failure = error.reason
         except (ValueError, TypeError, RecursionError):
             failure = "invalid_output"
-    return ProbeEvidence(provider, failure, synthetic, startup_warnings)
+    return ProbeEvidence(provider, failure, synthetic, startup_warnings, usage if failure is None else None)

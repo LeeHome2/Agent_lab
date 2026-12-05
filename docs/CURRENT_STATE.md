@@ -1,5 +1,24 @@
 # Current state — 2026-12-05
 
+## Phase 9 — Worker observability
+
+The console reports active runs, queued work, known Worker presence, the
+latest local CPU and Linux process RSS, and recent verified provider token
+counters. The Live wallpaper reads a project-scoped summary and suspends
+telemetry requests while hidden or paused. Alembic revision
+`0014_worker_samples` adds a separate latest-sample table.
+
+- Isolated Docker Compose build and startup succeeded. PostgreSQL
+  `python -m pytest -q`: 100 passed, one skipped. `alembic check`: no drift.
+- Wallpaper type check, 19 unit tests, and three package tests passed.
+- Chrome showed the same selected-project run in the console and Live
+  wallpaper. Pausing the wallpaper stopped telemetry polling. The updated
+  local Ohouse stack served both views and reported a live CPU/RSS sample.
+- Historical provider runs may lack counters. Collection is limited to the
+  local Worker process; GPU, child processes and distributed resource
+  measurements are still unavailable. Live provider requests were not run
+  for this change. See [ADR 018](decisions/018-worker-observability.md).
+
 ## Phase 9.1 — Tedoori summer-house brief validation
 
 The first project adapter is the [Tedoori summer-house brief](OHOUSE_SUMMER_BRIEF.md).

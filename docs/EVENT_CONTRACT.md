@@ -4,6 +4,11 @@
 GET /projects; GET /projects/{project_id}/tasks; GET /tasks/{task_id}; GET /tasks/{task_id}/runs; GET /tasks/{task_id}/events. Existing Event has id (integer), task_id, nullable run_id, status and created_at. Status values: queued, running, completed, failed, cancelled. The [Core scene snapshot](SCENE_SNAPSHOT.md) and scoped HTTP replay provide the read-only wallpaper projection.
 
 ## Renderer contract
+
+`GET /scene/operations` is a separate read-only snapshot for Worker telemetry.
+It uses the same configured project allowlist and origin as scene status.
+Resource changes do not create execution events. Missing resource and token
+counters indicate that no value was reported or that its sample expired.
 Both the mock and REST adapters emit the same renderer-neutral scene snapshot:
 ```ts
 type ActivityStatus = 'idle' | 'queued' | 'working' | 'completed' | 'failed' | 'cancelled' | 'offline' | 'unknown';

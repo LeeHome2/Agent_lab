@@ -7,6 +7,7 @@ import { LabScene } from './scene/lab-scene'
 import type { MotionMode } from './character-motion'
 import { presentStatus, roomLabels } from './scene-state'
 import { installWallpaperHost } from './wallpaper-host'
+import { WorkerOperations } from './worker-operations'
 import './styles.css'
 
 const host = installWallpaperHost(window)
@@ -94,6 +95,7 @@ function App() {
       </section>
 
       <section className="activity" aria-label="Agent activity">
+        {useCore && <WorkerOperations running={running} />}
         {selected && selectedStatus && (
           <div className="agent-detail" id="agent-detail">
             <strong>{selected.label}</strong>

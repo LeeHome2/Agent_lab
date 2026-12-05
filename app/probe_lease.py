@@ -79,11 +79,14 @@ class ProbeLease:
 
     @contextmanager
     def supervised(self, *, startup_timeout: float = 5) -> Iterator[bool]:
+        from app.worker_sampling import sample_worker
+
         control = Thread(target=self._monitor, name="probe-lease", daemon=True)
         control.start()
         try:
             self.ready.wait(startup_timeout)
-            yield self.active()
+            with sample_worker(self.queue, run_id=self.claim.run_id):
+                yield self.active()
         finally:
             self.stop.set()
             self._lose()

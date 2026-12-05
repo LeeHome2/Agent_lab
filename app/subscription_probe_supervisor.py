@@ -10,6 +10,7 @@ from uuid import UUID
 
 from app.db import get_sessions
 from app.probe_lease import ProbeLease
+from app.provider_contract import verified_usage
 from app.queue import PostgresQueue
 from app.worker_queue import LeaseExpired, RunCancelled
 
@@ -43,10 +44,12 @@ def parse_receipt(line: str) -> tuple[dict | None, str | None]:
             return None, "verification_failed"
     except (ValueError, TypeError, KeyError):
         return None, "process_error"
+    usage = verified_usage(record.get("token_usage"))
     return {
         "provider": "codex", "authentication": "chatgpt_subscription", "synthetic_input": True,
         "model": "gpt-6.2-sol", "verified_turns": 1, "inference_admitted": 1,
         "startup_requests": counts["startup_allowed"], "startup_warning_count": warning_count,
+        **({"token_usage": usage} if usage is not None else {}),
     }, None
 
 
@@ -63,10 +66,12 @@ def parse_claude_receipt(line: str) -> tuple[dict | None, str | None]:
             return None, "verification_failed"
     except (ValueError, TypeError, KeyError):
         return None, "process_error"
+    usage = verified_usage(record.get("token_usage"))
     return {
         "provider": "claude", "authentication": "claude_pro_subscription", "synthetic_input": True,
         "model": "claude-haiku-4-5", "verified_turns": turns, "elapsed_ms": elapsed,
         "retry_budget": 0,
+        **({"token_usage": usage} if usage is not None else {}),
     }, None
 
 

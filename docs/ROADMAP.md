@@ -22,4 +22,8 @@ Phase 8 is verified for the local workflow. The [Student Performance baseline](D
 Read VERIFICATION.md before declaring completion. Update CURRENT_STATE.md and commit changes in small units.
 
 ## Dual-monitor refinement
+
+Worker observability adds a console view and a read-only Live wallpaper strip
+for active runs, local CPU/RSS, and provider-reported token counters. See
+[ADR 018](decisions/018-worker-observability.md) for measurement limits.
 W0–W3 are implemented from the [Codex handoff](CODEX_DUAL_MONITOR_HANDOFF.md). Continue W4 with monitor-specific automatic pause/resume and the [resource comparison](GALLERY_ASSET_GUIDE.md#performance-comparison) on the actual host. The first W5 increment provides the [Core REST snapshot](SCENE_SNAPSHOT.md). The local queue and HTTP Worker now support [renewable per-run leases](decisions/006-renewable-worker-leases.md). [Commit-ordered HTTP replay](decisions/007-commit-ordered-scene-events.md) and one-at-a-time native live-mode verification are complete. Simultaneous native live placement and the W4 resource benchmark remain follow-ups. The [specification](DUAL_MONITOR_WALLPAPER.md), [ADR 005](decisions/005-dual-monitor-gallery.md) and [current state](CURRENT_STATE.md) record the split design and observed results.

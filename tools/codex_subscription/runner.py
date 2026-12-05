@@ -157,7 +157,7 @@ def run(codex: Path, auth_home: Path, relay: str, task_id: UUID) -> dict:
                 final = file.read(OUTPUT_LIMIT + 1)
         evidence = verify_output("codex", output, exit_code, nonce, synthetic=False, codex_final_message=final)
         return {"failure": evidence.failure, "model": MODEL, "requests": counts,
-                "startup_warning_count": evidence.startup_warning_count}
+                "startup_warning_count": evidence.startup_warning_count, "token_usage": evidence.token_usage}
 
 
 def main() -> int:
