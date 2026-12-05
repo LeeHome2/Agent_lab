@@ -4,7 +4,7 @@ FastAPI가 프로젝트와 작업을 등록합니다. 별도 Mock Worker 프로�
 
 ## 현재 개발 상태
 
-Phase 7에서 감독형 Codex·Claude 구독 합성 작업을 각각 검증했습니다. Phase 8은 UCI Student Performance 기준 실험으로 데이터 분할, 누수 방지와 로컬 MLflow 기록을 검증했습니다. Agent Core의 로컬 기본 실행은 Mock Worker를 사용합니다.
+Phase 7에서 감독형 Codex·Claude 구독 합성 작업을 각각 검증했습니다. Phase 8은 UCI Student Performance 기준 실험의 재현성과 로컬 MLflow 기록을 확인하고, 전용 Worker로 콘솔에서 등록·조회까지 검증했습니다. Agent Core의 로컬 기본 실행은 Mock Worker를 사용합니다.
 
 - [현재 상태 및 검증 결과](docs/CURRENT_STATE.md)
 - [로드맵](docs/ROADMAP.md)

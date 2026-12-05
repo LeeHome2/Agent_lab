@@ -221,6 +221,34 @@ def test_claude_response_error_is_persisted_without_raw_output(client, database,
     ]
 
 
+def test_data_lab_routing_is_project_scoped_and_rejects_user_execution_inputs(client, database):
+    pilot = project(client, "Data Lab public benchmark")
+    other = project(client, "Unrelated project")
+    denied = client.post(f"/projects/{pilot}/tasks", json={
+        "title": "Custom unsafe input", "required_capability": "data_lab", "payload": {"path": "/arbitrary"},
+    })
+    assert denied.status_code == 422
+    task_id = enqueue(client, pilot, "data_lab")
+    assert client.get(f"/tasks/{task_id}").json()["required_capability"] == "data_lab"
+    assert client.get(f"/tasks/{task_id}/routing").json() == {
+        "required_capability": "data_lab", "waiting_reason": "awaiting_local_data_lab",
+    }
+    queue = PostgresQueue(database[0])
+    assert queue.claim("legacy") is None
+    assert queue.claim_probe(UUID(pilot)) is None
+    assert queue.claim_data_lab(UUID(other)) is None
+    claim = queue.claim_data_lab(UUID(pilot))
+    assert str(claim.task_id) == task_id and claim.lease_token is not None
+    assert queue.claim_data_lab(UUID(pilot)) is None
+    queue.finish(claim, result={"kind": "data_lab", "mlflow_run_id": "1" * 32})
+    run, = client.get(f"/tasks/{task_id}/runs").json()
+    assert run["status"] == "completed" and run["worker_id"] == "local-data-lab"
+    assert run["result"]["mlflow_run_id"] == "1" * 32
+    assert [event["status"] for event in client.get(f"/tasks/{task_id}/events").json()] == [
+        "queued", "running", "completed",
+    ]
+
+
 def test_expiry_requeues_distributed_work_and_never_falls_back_to_legacy(client, gateway, database):
     sessions = database[0]
     pilot = project(client, "Recovery project")

@@ -13,6 +13,11 @@
 * { box-sizing: border-box; }
 body { margin: 0; }
 button, input, select { font: inherit; }
+#task-type { padding: .55rem; border: 1px solid #c8d5cb; border-radius: .45rem; background: white; }
+.data-lab-result { padding: .65rem 0; overflow-wrap: anywhere; }
+.data-lab-result p { margin: .35rem 0; }
+#mock-task-options:not([hidden]) { display: grid; gap: 1rem; }
+#data-lab-task-note { white-space: normal; }
 button, .api-link {
   min-height: 2.6rem; padding: .55rem .85rem; border: 1px solid var(--rule);
   border-radius: .55rem; background: var(--card); color: inherit; cursor: pointer; font-weight: 600;

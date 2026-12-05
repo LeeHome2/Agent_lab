@@ -179,6 +179,20 @@ function showRecords(title, entries, emptyText, createRecord) {
   return section;
 }
 
+function dataLabSummary(result) {
+  const metrics = result.metrics;
+  const display = (value) => Number.isFinite(value) ? value.toFixed(3) : "—";
+  const summary = element("div", null, "data-lab-result");
+  summary.append(
+    element("strong", "Student Performance"),
+    element("p", "중앙값 모델 · MAE " + display(metrics?.median_mae) + " / RMSE " + display(metrics?.median_rmse)),
+    element("p", "Ridge 모델 · MAE " + display(metrics?.ridge_mae) + " / RMSE " + display(metrics?.ridge_rmse)),
+    element("p", "MLflow Run · " + result.mlflow_run_id, "mono"),
+    element("p", result.artifact + " · SHA-256 " + result.artifact_sha256, "mono"),
+  );
+  return summary;
+}
+
 function runRecord(run) {
   const item = element("li");
   const info = element("div", null, "record-line");
@@ -192,7 +206,8 @@ function runRecord(run) {
     details.dataset.runId = run.id;
     const name = run.error != null ? "오류 보기" : "결과 보기";
     details.append(element("summary", name));
-    details.append(element("pre", run.error ?? JSON.stringify(run.result, null, 2)));
+    if (run.result?.kind === "data_lab" && run.error == null) details.append(dataLabSummary(run.result));
+    else details.append(element("pre", run.error ?? JSON.stringify(run.result, null, 2)));
     item.append(details);
   }
   return item;
@@ -235,6 +250,9 @@ function renderDetail(task, runs, events) {
   const top = element("div", null, "detail-top");
   top.append(element("h3", task.title, "detail-title"), statusPill(task.status));
   body.append(top, element("p", task.id, "mono detail-meta"));
+  if (task.required_capability === "data_lab") {
+    body.append(element("p", task.status === "queued" ? "로컬 Data Lab Worker 대기 중" : "Data Science · Student Performance", "record-meta"));
+  }
   const last = runs.at(-1);
   if (task.status === "queued" || task.status === "running") {
     const label = task.status === "running" ? "실행 중 작업 취소" : "대기 작업 취소";
@@ -489,7 +507,17 @@ $("next-page").addEventListener("click", () => {
   }
 });
 $("add-project").addEventListener("click", () => openDialog("project-dialog"));
-$("add-task").addEventListener("click", () => openDialog("task-dialog"));
+function refreshTaskOptions() {
+  const dataLab = $("task-type").value === "data_lab";
+  $("mock-task-options").hidden = dataLab;
+  $("data-lab-task-note").hidden = !dataLab;
+}
+
+$("task-type").addEventListener("change", refreshTaskOptions);
+$("add-task").addEventListener("click", () => {
+  openDialog("task-dialog");
+  refreshTaskOptions();
+});
 for (const button of document.querySelectorAll("[data-close]")) {
   button.addEventListener("click", () => button.closest("dialog").close());
 }
@@ -501,11 +529,14 @@ onSubmit("project-form", async (form, dialog) => {
   await chooseProject(project);
 });
 onSubmit("task-form", async (form, dialog) => {
-  const payload = { fail: form.has("fail"), delay_ms: Number(form.get("delay_ms") || 0) };
-  if (form.get("message")) payload.message = form.get("message");
-  const task = await api("/projects/" + state.project.id + "/tasks", {
-    title: form.get("title"), payload,
-  });
+  const body = { title: form.get("title") };
+  if (form.get("task_type") === "data_lab") {
+    body.required_capability = "data_lab";
+  } else {
+    body.payload = { fail: form.has("fail"), delay_ms: Number(form.get("delay_ms") || 0) };
+    if (form.get("message")) body.payload.message = form.get("message");
+  }
+  const task = await api("/projects/" + state.project.id + "/tasks", body);
   dialog.close();
   state.filter = "";
   state.search = "";

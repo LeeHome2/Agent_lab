@@ -92,6 +92,10 @@ data_lab/.venv/Scripts/python.exe -m pytest data_lab -q
 - Repeat the public dataset run twice. Compare dataset, split and lock
   SHA-256 fingerprints, holdout metrics, and model artifact SHA-256.
   Verify MLflow's Run status, metrics and artifact readback.
+- From the console, create a Data Science task with its Worker stopped.
+  Confirm the task waits, then run the project-scoped Worker and check one
+  completed Run, the three ordered Events, visible scores, and matching
+  MLflow Run ID and model checksum.
 - Confirm that G1 and G2 never enter the feature set, the training split
   alone fits preprocessing, and both support categories reach the model.
 

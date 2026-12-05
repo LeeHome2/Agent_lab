@@ -65,6 +65,33 @@ The reruns denied socket calls and confirmed no MLflow telemetry client.
 Earlier baseline runs used an ineffective opt-out. Any actual outbound
 telemetry from those earlier runs is unverified.
 
+## Run one queued benchmark from the console
+
+1. Start the Core stack from the repository root with
+   `docker compose up -d --build --wait`. Open `http://127.0.0.1:8000/console/`,
+   select a project, and create a task of type **Data Science · Student Performance**.
+2. Put the original `student-mat.csv` at `data_lab/student-mat.csv`, or
+   set `AGENT_LAB_DATA_LAB_CSV` to its host path. Keep the source CSV byte
+   for byte as UCI distributes it. The Worker verifies its reference hash.
+3. Copy the project UUID shown in the console header and run the Worker.
+
+```powershell
+docker compose run --rm --build data-lab-worker --project <project-uuid>
+```
+
+Each invocation handles at most one queued Data Lab task in the selected
+project. The task can wait in the queue while the Worker is stopped.
+Only the operator supplies input and output locations. A task payload
+cannot choose a file, command or external tracking URI.
+
+The console displays the four holdout scores, MLflow Run ID, and
+`ridge.joblib` SHA-256. The writable `data_lab_store` Compose volume
+retains local SQLite and model artifacts after the Worker exits. Use the
+MLflow Run ID or the MLflow tag `agent_lab.core_run_id` to correlate the two
+stores and investigate an incomplete cross-store attempt. A cancelled or
+expired Core run can leave an MLflow artifact for diagnosis. The Worker
+publishes its result only while it owns the Core lease.
+
 ## Evaluation protocol
 
 - Predict final grade G3 on a scale of 0–20. Use only travel time, study
@@ -77,5 +104,6 @@ telemetry from those earlier runs is unverified.
   on the same held-out rows. MAE and RMSE are measured in grade points.
 - The SQLite tracking store records aggregate metrics and reproducibility
   metadata locally. The experiment stores no row-level evaluation artifact.
-- The experiment runs independently from the Agent Core queue. Worker
-  task routing and cross-dataset or cross-school validation remain open.
+- The standalone CLI can still run on its own. The queued mode runs the
+  fixed benchmark through Core. Cross-dataset and cross-school validation
+  remain open.

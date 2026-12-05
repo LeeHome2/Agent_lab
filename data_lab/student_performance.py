@@ -88,18 +88,24 @@ def evaluate(source: bytes) -> tuple[dict, object]:
     return evidence, model
 
 
-def track(output: Path, evidence: dict, model: object) -> str:
+def local_tracking_client(output: Path):
     # MLflow initializes its telemetry client on import.
     os.environ["MLFLOW_DISABLE_TELEMETRY"] = "true"
     os.environ["DO_NOT_TRACK"] = "true"
     from mlflow import MlflowClient
-    from mlflow.exceptions import MlflowException
     from sqlalchemy.engine import URL
 
     output = output.resolve()
     output.mkdir(parents=True, exist_ok=True)
     tracking_uri = URL.create("sqlite", database=(output / "mlflow.db").as_posix()).render_as_string()
-    client = MlflowClient(tracking_uri=tracking_uri)
+    return MlflowClient(tracking_uri=tracking_uri)
+
+
+def track(output: Path, evidence: dict, model: object, *, tags: dict[str, str] | None = None) -> str:
+    client = local_tracking_client(output)
+    from mlflow.exceptions import MlflowException
+
+    output = output.resolve()
     name = "student-performance-math"
     experiment = client.get_experiment_by_name(name)
     if experiment is None:
@@ -112,7 +118,7 @@ def track(output: Path, evidence: dict, model: object) -> str:
     else:
         experiment_id = experiment.experiment_id
 
-    run_id = client.create_run(experiment_id, run_name="median-vs-ridge").info.run_id
+    run_id = client.create_run(experiment_id, run_name="median-vs-ridge", tags=tags).info.run_id
     try:
         for key in (
             "dataset_doi", "dataset_sha256", "dependency_lock_sha256", "split_sha256",

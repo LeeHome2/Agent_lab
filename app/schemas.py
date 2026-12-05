@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, StrictBool
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, model_validator
 
 from app.models import Status
 
@@ -49,7 +49,13 @@ class TaskIn(BaseModel):
 
     title: str = Field(min_length=1, max_length=200)
     payload: MockPayload = Field(default_factory=MockPayload)
-    required_capability: Literal["mock", "provider_probe"] | None = None
+    required_capability: Literal["mock", "provider_probe", "data_lab"] | None = None
+
+    @model_validator(mode="after")
+    def fixed_data_lab_payload(self):
+        if self.required_capability == "data_lab" and self.payload.model_fields_set:
+            raise ValueError("Data Lab tasks use the fixed Student Performance experiment and require an empty payload.")
+        return self
 
 
 class TaskOut(BaseModel):
@@ -59,6 +65,7 @@ class TaskOut(BaseModel):
     project_id: UUID
     title: str
     payload: dict
+    required_capability: str | None = None
     status: Status
     created_at: datetime
     updated_at: datetime

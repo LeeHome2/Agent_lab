@@ -12,6 +12,7 @@ from app.worker_queue import Claim, LeaseExpired, QueueUnavailable, RunCancelled
 LEASE_DURATION = timedelta(seconds=30)
 MAX_ATTEMPTS = 3
 PROVIDER_PROBE = "provider_probe"
+DATA_LAB = "data_lab"
 LEASE_EXPIRED_ERROR = "Worker execution lease expired"
 
 
@@ -48,6 +49,11 @@ class PostgresQueue:
             Task.required_capability == PROVIDER_PROBE,
             Task.project_id == project_id,
             renewable=True,
+        )
+
+    def claim_data_lab(self, project_id: UUID) -> Claim | None:
+        return self._claim(
+            "local-data-lab", Task.required_capability == DATA_LAB, Task.project_id == project_id, renewable=True,
         )
 
     def claim_subscription_probe(self, project_id: UUID, task_id: UUID) -> Claim | None:

@@ -61,6 +61,23 @@ services:
     stop_grace_period: 10s
     restart: unless-stopped
 
+  data-lab-worker:
+    profiles: ["data-lab"]
+    build:
+      context: .
+      dockerfile: data_lab/Dockerfile
+    environment: *app-environment
+    depends_on: *app-dependencies
+    init: true
+    volumes:
+      - type: bind
+        source: ${AGENT_LAB_DATA_LAB_CSV:-./data_lab/student-mat.csv}
+        target: /input/student-mat.csv
+        read_only: true
+        bind:
+          create_host_path: false
+      - data_lab_store:/data
+
   worker-gateway:
     <<: *app
     profiles: ["worker-gateway"]
@@ -88,3 +105,4 @@ services:
 
 volumes:
   pgdata:
+  data_lab_store:

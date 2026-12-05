@@ -1,5 +1,25 @@
 # Current state — 2026-12-05
 
+## Phase 8.3 — Data Lab queue and console verified locally
+
+The console can queue the fixed UCI Student Performance experiment.
+Only the project-scoped local Data Lab Worker claims those tasks. It
+uses a renewable PostgreSQL lease, a 60-second child deadline and the
+operator-mounted public CSV. The Worker validates the input SHA-256 and
+stores MLflow run ID, scores, reference and checksums in Core.
+
+Chrome verified console creation, a queued task with the Worker stopped,
+and a completed run after starting the Worker on an isolated Compose stack.
+The API recorded exactly one completed Run and queued, running, completed
+Events. The MLflow Run and model checksum were read back from the persistent
+Worker volume. The console showed the MLflow ID and Ridge MAE 3.463.
+Alembic reported no drift. Core pytest passed 88 tests in Linux with one
+Windows-only skip that passed separately. Data Lab pytest passed 16 tests.
+
+The local Phase 8 workflow is verified. General dataset selection, remote
+Data Lab execution and served artifact downloads remain outside this workflow.
+See the [runbook](DATA_SCIENCE_LAB.md) and [ADR 017](decisions/017-data-lab-local-storage.md).
+
 ## Phase 8.2 — review follow-up and hash-locked verification
 
 The local CLI now disables MLflow telemetry before its first import. A
