@@ -1,13 +1,21 @@
-# Agent Living Lab · Phase 1
+# Agent Living Lab
 
 FastAPI가 프로젝트와 작업을 등록합니다. 별도 Mock Worker 프로세스가 PostgreSQL 큐에서 작업을 가져와 실행하고, Task 상태와 Run 실행 결과, Event 이력을 저장합니다.
 
+## 현재 개발 상태
+
+Phase 5 로컬 연동 검증과 Phase 6 서울 GCP Mock 파일럿을 마쳤습니다. Phase 7에서는 ChatGPT 구독 기반 Codex의 시작 조회와 모델 요청을 분리했습니다. 수정한 CLI의 오프라인 검증은 끝났고, 실제 합성 작업 1건은 새 승인 후 진행합니다. 로컬 기본 실행은 Mock Worker를 사용합니다.
+
+- [현재 상태 및 검증 결과](docs/CURRENT_STATE.md)
+- [로드맵](docs/ROADMAP.md)
+- [시스템 아키텍처](docs/ARCHITECTURE.md)
+- [Codex 실행 경계와 검증 기록](docs/decisions/015-count-subscription-inference-at-transport.md)
+
 ## Windows에서 실행
 
-Docker Desktop을 시작하고 Linux 엔진이 준비되면 VS Code의 PowerShell 터미널에서 실행합니다.
+Docker Desktop을 시작하고 Linux 엔진이 준비되면 VS Code의 PowerShell 터미널에서 저장소 루트로 이동해 실행합니다.
 
 ```powershell
-Set-Location 'E:\work\agent-living-lab'
 docker compose up -d --build
 docker compose ps -a
 Invoke-RestMethod http://127.0.0.1:8000/health

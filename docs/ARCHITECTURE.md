@@ -25,5 +25,17 @@ Phase 2 builds a standalone static frontend under wallpaper/ using React, TypeSc
 ## Future distributed architecture
 The local queue implements [renewable per-run leases](decisions/006-renewable-worker-leases.md) through both Worker adapters. The [Phase 6 plan](DISTRIBUTED_WORKER_PLAN.md) splits Worker admission from the local UI and adds node-aware scheduling incrementally. GCP hosts authenticated Control API, PostgreSQL, scheduler and event gateway; personal nodes pull tasks over authenticated HTTPS, never public DB access. Stable WorkerNode identity, capabilities and resource requirements guide scheduling. Nodes can be offline; tasks wait instead of silently falling back to paid compute. Heartbeats, renewable leases, per-run ownership/fencing and idempotent completion are prerequisites for long-running execution. Use worker-specific credentials and approval boundaries. Separate task intent, execution attempts, provider sessions, input inbox, verification evidence and notification outbox. Add these incrementally, not as speculative migrations.
 
+## Codex subscription canary
+
+The operator approves one synthetic task. The local supervisor owns its
+queue claim and renewable lease. The disposable Linux runner uses
+ChatGPT-managed authentication and reaches ChatGPT over end-to-end TLS
+on a private Docker network. The pinned Codex HTTP client budgets
+read-only startup calls separately and admits a single model POST.
+The supervisor records verified counts and the task outcome, and refuses
+to claim a task that already has a Run. See
+[ADR 015](decisions/015-count-subscription-inference-at-transport.md) and
+the [current validation status](CURRENT_STATE.md).
+
 ## Storage and transport
 PostgreSQL is canonical. Large artifacts stay outside JSONB, with references and checksums. Live observation uses a snapshot and resumable HTTP pull with commit-safe opaque cursors, reconnect and stale handling. Consider SSE for a future one-way push transport if it meets operational needs. Only sanitized metadata reaches wallpaper clients; separate read-only credentials from worker and management privileges.

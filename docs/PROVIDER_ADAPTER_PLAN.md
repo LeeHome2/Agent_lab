@@ -103,6 +103,14 @@ bridge and access the approved service through a narrowly scoped relay.
 The operator chose [ChatGPT subscription authentication](decisions/014-codex-subscription-preflight.md).
 Keep the queue lease and all database access in the supervisor.
 
+The first queue-backed subscription attempt timed out under a
+single-connection cap. The refactored
+[request-level policy](decisions/015-count-subscription-inference-at-transport.md)
+separates read-only startup traffic from the single model request. The
+pinned CLI and local Docker image passed offline verification, including
+a retryable HTTP 503 with no second model POST. A live rerun awaits fresh
+approval and isolated subscription authentication.
+
 ## Gate before a live provider canary
 
 1. Approve one provider, one synthetic input, the supported authentication

@@ -53,6 +53,15 @@ Compose. Before enabling live dispatch, verify provider account usage,
 effective sandbox and connector configuration, and bounded control-plane
 requests.
 
+For the subscription canary, use the offline tests in
+[ADR 015](decisions/015-count-subscription-inference-at-transport.md).
+Verify that a model catalog GET can open its own connection, one model
+POST is admitted, and HTTP 503 produces no second POST. Check that an
+unpatched binary or a missing subscription login cannot start a turn.
+Check PostgreSQL refuses a second subscription claim for the same Task.
+The live gate requires fresh approval, a new Task, authenticated
+preflight, a 45-second deadline and no replay.
+
 ## Later gates
 Before running real providers, verify identity, authorization and approvals.
 A blocking executor must supervise heartbeats independently. Real task
