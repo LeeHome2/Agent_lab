@@ -1,5 +1,16 @@
 # Current state — 2026-12-05
 
+## Phase 7 closeout — supervised local provider adapters
+
+Phase 7 is complete for the approved local Codex and Claude subscription
+canaries. The Codex trial reported one admitted model POST in 4.34 seconds.
+The Claude trial reported one verified turn in 2.406 seconds with the retry
+budget set to zero. Both persisted a completed Task, one Run and ordered
+Events. [GitHub PostgreSQL integration](https://github.com/LeeHome2/Agent_lab/actions/runs/47498908960)
+passed on the verified closure baseline. Unattended routing and any
+additional live requests remain separately scoped. Phase 8 starts with the
+reproducible UCI Student Performance baseline and local MLflow evidence.
+
 ## Phase 7E.4 — verified live Claude Pro subscription canary
 
 The approved fresh synthetic task ran once on Windows Claude Code 2.1.336
