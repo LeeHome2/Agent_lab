@@ -47,16 +47,20 @@ denials. The Claude final envelope does not establish that all possible tool
 activity was absent. A live canary must enforce tools, MCP and connector
 settings at launch and verify the effective runtime configuration.
 
-## First supervised live result
+## Supervised Codex verification
 
-One approved Codex invocation completed a provider turn using the existing
-ChatGPT CLI login. The Lab did not accept the structured result. Its
-receipt contains only the zero exit code, the turn event kinds and
-`invalid_output`. The discarded output cannot establish whether the
-terminal message was missing, malformed or otherwise incompatible.
-The verifier now reports more specific failure reasons and can cross-check
-an ephemeral `--output-last-message` file against JSONL. A missing or
-inconsistent record still fails. [Codex output reference](https://learn.chatgpt.com/docs/non-interactive-mode#make-output-machine-readable)
+The first approved call completed but failed the Lab verifier. A second,
+separately approved read-only call produced a final-message file and a
+JSONL assistant message that matched the same synthetic challenge. There
+was one completed turn and no reported tool activity. A pre-turn
+`item.completed` with type `error` caused the old parser to reject the
+stream. Codex emits some startup warnings using that event shape. The
+parser now counts that item only between thread startup and turn startup.
+It still rejects top-level errors, in-turn errors and unexpected activity.
+Synthetic regression tests cover the observed sequence. The receipt does
+not retain provider text, and the final-message file was deleted with its
+temporary workspace. [Codex output reference](https://learn.chatgpt.com/docs/non-interactive-mode#make-output-machine-readable) ·
+[Codex JSONL warning handling](https://github.com/openai/codex/blob/main/codex-rs/exec/src/event_processor_with_jsonl_output.rs)
 
 ## Gate before a live provider canary
 

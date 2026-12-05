@@ -74,6 +74,29 @@ def test_codex_last_message_file_must_match_terminal_jsonl_item():
                          codex_final_message=message).failure == "missing_final_message"
 
 
+def test_codex_startup_warning_is_counted_without_retaining_text():
+    message = b'{"answer":"agent-lab-ok","nonce":"match"}'
+    output = codex_output(
+        {"type": "thread.started"},
+        {"type": "item.completed", "item": {"type": "error", "message": "private warning"}},
+        {"type": "turn.started"},
+        {"type": "item.completed", "item": {"type": "agent_message", "text": message.decode()}},
+        {"type": "turn.completed"},
+    )
+    result = verify_output("codex", output, 0, "match", synthetic=True, codex_final_message=message)
+    assert result.failure is None and result.startup_warning_count == 1
+    assert "private warning" not in repr(result)
+
+
+@pytest.mark.parametrize("event", (
+    {"type": "error", "message": "private fatal error"},
+    {"type": "item.completed", "item": {"type": "error", "message": "private in-turn error"}},
+))
+def test_codex_in_turn_errors_still_fail(event):
+    output = codex_output({"type": "thread.started"}, {"type": "turn.started"}, event, {"type": "turn.completed"})
+    assert verify_output("codex", output, 0, "match", synthetic=True).failure == "provider_error"
+
+
 def test_failure_and_unexpected_activity_are_not_completion():
     false_success = codex_output(
         {"type": "turn.started"},

@@ -1,6 +1,6 @@
 # Current state — 2026-12-05
 
-## Phase 7B — single supervised Codex request
+## Phase 7B — supervised Codex output verification
 
 One explicitly approved Codex CLI invocation used the existing local
 ChatGPT login, a disposable synthetic Git repository, read-only mode and
@@ -10,12 +10,21 @@ not accept the result. The receipt retained only allowlisted event kinds
 and the diagnostic code. The original output was discarded, so the
 specific mismatch cannot be reconstructed.
 
-The verifier now distinguishes an incomplete turn, a missing final
-message and malformed final JSON. It can also compare the documented
-last-message file with the terminal JSONL item during an approved
-canary. In the isolated local stack, `alembic check` and all 48 pytest
-checks passed. A future run must use a fresh approval and delete the temporary
-message file with its test workspace. Real provider routing remains off.
+The separately approved diagnostic invocation ran once under the same
+read-only limits. Its temporary final response file and JSONL assistant
+message matched the same synthetic challenge. The receipt recorded one
+completed turn, no tool activity and one completed `error` item before
+`turn.started`. The previous parser rejected that sequence. Codex can
+emit startup warnings in this form. The parser now counts the pre-turn
+warning without storing its text. In-turn errors, fatal errors and
+unexpected activity still fail. A local regression replayed the same
+event shape with synthetic values. The original provider text was
+discarded with the test workspace.
+
+The supervised output check succeeded. In the isolated local Compose
+stack, `alembic check` and all 51 pytest tests passed. Queue dispatch and the Claude live canary remain separate
+milestones, with process containment and independent lease supervision
+required before dispatch.
 
 ## Phase 7A — local CLI provider canary
 

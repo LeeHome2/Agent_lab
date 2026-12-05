@@ -18,6 +18,7 @@ class ProbeEvidence:
     provider: Provider
     failure: Failure | None
     synthetic: bool
+    startup_warning_count: int = 0
 
 
 class ContractError(ValueError):
@@ -42,9 +43,10 @@ def _object(value: str | bytes) -> dict:
     return data
 
 
-def _codex(stdout: bytes):
-    started = completed = False
+def _codex(stdout: bytes) -> tuple[dict, int]:
+    thread_started = started = completed = False
     message = None
+    startup_warnings = 0
     for line in stdout.splitlines():
         event = _object(line)
         kind = event.get("type")
@@ -60,20 +62,30 @@ def _codex(stdout: bytes):
             completed = True
         elif kind in ("item.started", "item.updated", "item.completed"):
             item = event.get("item")
-            if not started or not isinstance(item, dict):
+            if not isinstance(item, dict):
+                raise ValueError("Unexpected item")
+            if kind == "item.completed" and item.get("type") == "error":
+                if not thread_started or started or not isinstance(item.get("message"), str):
+                    raise ContractError("provider_error")
+                # Codex emits startup warnings as completed error items before the turn.
+                startup_warnings += 1
+                continue
+            if not started:
                 raise ValueError("Unexpected item")
             if item.get("type") not in ("agent_message", "reasoning", "todo_list"):
                 raise ContractError("unexpected_activity")
             if kind == "item.completed" and item.get("type") == "agent_message":
                 message = item.get("text")
-        elif kind != "thread.started" or started:
+        elif kind == "thread.started" and not thread_started and not started:
+            thread_started = True
+        else:
             raise ValueError("Unexpected event")
     if not completed:
         raise ContractError("incomplete_turn")
     if not isinstance(message, str):
         raise ContractError("missing_final_message")
     try:
-        return _object(message)
+        return _object(message), startup_warnings
     except (ValueError, TypeError, RecursionError) as exc:
         raise ContractError("invalid_final_message") from exc
 
@@ -94,6 +106,7 @@ def verify_output(
     codex_final_message: bytes | None = None,
 ) -> ProbeEvidence:
     failure: Failure | None = None
+    startup_warnings = 0
     if len(stdout) > OUTPUT_LIMIT or (
         codex_final_message is not None and len(codex_final_message) > OUTPUT_LIMIT
     ):
@@ -102,7 +115,10 @@ def verify_output(
         failure = "process_error"
     else:
         try:
-            response = _codex(stdout) if provider == "codex" else _claude(stdout)
+            if provider == "codex":
+                response, startup_warnings = _codex(stdout)
+            else:
+                response = _claude(stdout)
             if provider == "codex" and codex_final_message is not None:
                 try:
                     final_message = _object(codex_final_message)
@@ -116,4 +132,4 @@ def verify_output(
             failure = error.reason
         except (ValueError, TypeError, RecursionError):
             failure = "invalid_output"
-    return ProbeEvidence(provider, failure, synthetic)
+    return ProbeEvidence(provider, failure, synthetic, startup_warnings)
