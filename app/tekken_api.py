@@ -23,27 +23,32 @@ Queue = Annotated[PostgresQueue, Depends(get_worker_queue)]
 def tekken_project(
     request: Request, credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)]
 ) -> UUID:
-    secret = os.getenv("TEKKEN_WORKER_TOKEN")
-    project = os.getenv("TEKKEN_WORKER_PROJECT")
+    return require_scoped_project("TEKKEN", request, credentials)
+
+
+def require_scoped_project(prefix: str, request: Request, credentials: HTTPAuthorizationCredentials | None) -> UUID:
+    secret = os.getenv(f"{prefix}_WORKER_TOKEN")
+    project = os.getenv(f"{prefix}_WORKER_PROJECT")
     if not secret or not project or request.url.hostname not in {"127.0.0.1", "localhost", "::1"}:
-        raise HTTPException(status_code=404, detail="Tekken Worker API unavailable")
+        raise HTTPException(status_code=404, detail="Worker API unavailable")
     if credentials is None or not compare_digest(credentials.credentials.encode(), secret.encode()):
-        raise HTTPException(status_code=401, detail="Invalid Tekken Worker token")
+        raise HTTPException(status_code=401, detail="Invalid scoped Worker token")
     try:
         return UUID(project)
     except ValueError as exc:
-        raise HTTPException(status_code=503, detail="Invalid Tekken project configuration") from exc
+        raise HTTPException(status_code=503, detail="Invalid Worker project configuration") from exc
 
 
 ProjectScope = Annotated[UUID, Depends(tekken_project)]
 
 
-def get_run(queue: PostgresQueue, project: UUID, task_id: UUID, run_id: UUID) -> str:
+def get_run(queue: PostgresQueue, project: UUID, task_id: UUID, run_id: UUID,
+            capability: str = TEKKEN_REPLAY) -> str:
     with queue.sessions() as session:
         status = session.scalar(
             select(Run.status).join(Task, Task.id == Run.task_id).where(
                 Run.id == run_id, Run.task_id == task_id, Task.project_id == project,
-                Task.required_capability == TEKKEN_REPLAY,
+                Task.required_capability == capability,
             )
         )
     if status is None:

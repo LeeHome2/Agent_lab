@@ -65,9 +65,11 @@ class PostgresQueue:
         )
 
     def claim_tekken(self, project_id: UUID, worker_id: str) -> Claim | None:
-        return self._claim(
-            worker_id, Task.required_capability == TEKKEN_REPLAY, Task.project_id == project_id, renewable=True,
-        )
+        return self.claim_local_project(project_id, worker_id, TEKKEN_REPLAY)
+
+    def claim_local_project(self, project_id: UUID, worker_id: str, capability: str) -> Claim | None:
+        return self._claim(worker_id, Task.required_capability == capability,
+                           Task.project_id == project_id, renewable=True)
 
     def claim_subscription_probe(self, project_id: UUID, task_id: UUID) -> Claim | None:
         return self._claim(

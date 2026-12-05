@@ -11,9 +11,11 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.db import get_sessions
+from app.development_api import router as development_router
+from app.development_contract import DEVELOPMENT
 from app.distributed_queue import operational_status, routing_status
 from app.exports import stream_task_csv
-from app.models import Event, Project, Run, SceneEventClock, Status, Task
+from app.models import DevelopmentReview, Event, Project, Run, SceneEventClock, Status, Task
 from app.operations import read_operations
 from app.queue import MAX_ATTEMPTS, transition
 from app.scene import SceneProject, SceneState, configured_scene_projects, read_scene, scene_scope
@@ -28,6 +30,7 @@ from app.tekken_api import router as tekken_router
 app = FastAPI(title="Agent Living Lab")
 app.include_router(worker_router)
 app.include_router(tekken_router)
+app.include_router(development_router)
 app.mount("/console", StaticFiles(directory=Path(__file__).with_name("console"), html=True), name="console")
 wallpaper_dist = Path(__file__).resolve().parents[1] / "wallpaper_dist"
 if wallpaper_dist.is_dir():
@@ -296,8 +299,23 @@ def get_task(task_id: UUID, db: Database):
 
 @app.get("/tasks/{task_id}/runs", response_model=list[RunOut])
 def list_runs(task_id: UUID, db: Database):
-    require_task(db, task_id)
-    return db.scalars(select(Run).where(Run.task_id == task_id).order_by(Run.attempt)).all()
+    task = require_task(db, task_id)
+    runs = db.scalars(select(Run).where(Run.task_id == task_id).order_by(Run.attempt)).all()
+    if task.required_capability != DEVELOPMENT or not runs:
+        return runs
+    reviews = {review.run_id: review for review in db.scalars(
+        select(DevelopmentReview).where(DevelopmentReview.run_id.in_([run.id for run in runs]))
+    )}
+    rows = []
+    for run in runs:
+        item = RunOut.model_validate(run)
+        review = reviews.get(run.id)
+        if review and item.result:
+            item.result = {**item.result, "review": {
+                "decision": review.decision, "note": review.note, "reviewed_at": review.reviewed_at.isoformat(),
+            }}
+        rows.append(item)
+    return rows
 
 
 @app.get("/tasks/{task_id}/events", response_model=list[EventOut])

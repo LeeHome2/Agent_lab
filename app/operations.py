@@ -6,6 +6,7 @@ from uuid import UUID
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.development_contract import DEVELOPMENT
 from app.distributed_queue import OFFLINE_AFTER, database_time
 from app.models import Project, Run, Status, Task, WorkerNode, WorkerSample
 from app.provider_contract import verified_usage
@@ -19,6 +20,7 @@ ACTIVITY = {
     "tedoori_ohouse": "Summer-house brief validation",
     "provider_probe": "Provider canary",
     "tekken_replay": "Tekken 8 replay recording",
+    "development": "Implement and test development plan",
 }
 
 
@@ -64,7 +66,7 @@ def read_operations(db: Session, *, scene_projects: dict[UUID, str] | None = Non
             "id": str(run.id), "worker": (node.label if node else run.worker_id) if not scene else ACTIVITY[capability],
             "operation": ACTIVITY[capability], "state": state,
             "token_state": ("awaiting_receipt" if state == "running" else "unreported")
-            if capability == PROVIDER_PROBE else "not_applicable",
+            if capability in (PROVIDER_PROBE, DEVELOPMENT) else "not_applicable",
             **(resources(sample) if state == "running" else {}),
         }
         if not scene:
@@ -76,7 +78,7 @@ def read_operations(db: Session, *, scene_projects: dict[UUID, str] | None = Non
     if scene:
         recent = db.execute(
             select(Run.result).join(Task, Task.id == Run.task_id)
-            .where(Task.project_id.in_(scene_projects), Task.required_capability == PROVIDER_PROBE,
+            .where(Task.project_id.in_(scene_projects), Task.required_capability.in_((PROVIDER_PROBE, DEVELOPMENT)),
                    Run.result["token_usage"].astext.is_not(None))
             .order_by(Run.finished_at.desc()).limit(1)
         ).scalar_one_or_none()
@@ -87,7 +89,8 @@ def read_operations(db: Session, *, scene_projects: dict[UUID, str] | None = Non
     for sample in samples.values():
         if sample.run_id is None and sample.worker_id not in active_workers:
             rows.append({
-                "id": sample.worker_id, "worker": sample.worker_id, "operation": ACTIVITY["mock"],
+                "id": sample.worker_id, "worker": sample.worker_id,
+                "operation": ACTIVITY[DEVELOPMENT if sample.worker_id.startswith("dev:") else "mock"],
                 "state": "idle" if sample.sampled_at >= now - SAMPLE_MAX_AGE else "offline",
                 "token_state": "not_applicable", **resources(sample),
             })
@@ -106,14 +109,14 @@ def read_operations(db: Session, *, scene_projects: dict[UUID, str] | None = Non
 
     provider_runs = db.execute(
         select(Run, Task.title).join(Task, Task.id == Run.task_id)
-        .where(Task.required_capability == PROVIDER_PROBE, Run.finished_at.is_not(None))
+        .where(Task.required_capability.in_((PROVIDER_PROBE, DEVELOPMENT)), Run.finished_at.is_not(None))
         .order_by(Run.finished_at.desc(), Run.id).limit(10)
     )
     usage = []
     for run, title in provider_runs:
         result = run.result or {}
         counts = verified_usage(result.get("token_usage"))
-        provider = result.get("provider")
+        provider = "codex" if result.get("executor") == "codex_subscription" else result.get("provider")
         usage.append({
             "run_id": run.id, "task": title, "status": run.status, "finished_at": run.finished_at,
             "provider": provider if provider in ("codex", "claude") else None,

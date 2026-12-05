@@ -4,6 +4,10 @@
 The existing FastAPI app, PostgreSQL queue, Alembic migrations, Mock Worker, HTTP queue protocol and /console/ remain the source of execution truth. See CURRENT_STATE.md for verified scope. The console polls REST. Both wallpaper renderers can opt in to the same [read-only Core snapshot](SCENE_SNAPSHOT.md) over the API's loopback origin. The wallpaper uses a [cursor-based HTTP pull stream](decisions/007-commit-ordered-scene-events.md) to refresh its snapshot when visible activity changes.
 
 ## Target boundaries
+
+The [development Worker](DEVELOPMENT_WORKER.md) consumes scoped plans and
+returns a patch from a disposable clone plus independent test output. The
+console stores the owner's decision separately from the execution receipt.
 ```mermaid
 flowchart TD
   Console["Management console"] --> API["Control API"]

@@ -10,6 +10,7 @@ from app.queue import (
     PostgresQueue, lease_deadline, start_run,
 )
 from app.worker_queue import Claim, QueueUnavailable
+from app.development_contract import DEVELOPMENT
 from app.tekken_contract import TEKKEN_REPLAY
 
 OFFLINE_AFTER = timedelta(seconds=45)
@@ -88,6 +89,8 @@ def routing_status(session: Session, task: Task) -> dict:
         return {"required_capability": capability, "waiting_reason": "awaiting_local_ohouse"}
     if capability == TEKKEN_REPLAY:
         return {"required_capability": capability, "waiting_reason": "awaiting_local_tekken"}
+    if capability == DEVELOPMENT:
+        return {"required_capability": capability, "waiting_reason": "awaiting_development_worker"}
     now = database_time(session)
     eligible = (
         select(WorkerNode.last_seen_at)

@@ -39,7 +39,7 @@ class Task(Base):
             name="task_status",
         ),
         CheckConstraint(
-            "required_capability IN ('mock', 'provider_probe', 'data_lab', 'tedoori_ohouse', 'tekken_replay')",
+            "required_capability IN ('mock', 'provider_probe', 'data_lab', 'tedoori_ohouse', 'tekken_replay', 'development')",
             name="task_worker_capability",
         ),
         Index("ix_tasks_queue", "status", "created_at", "id"),
@@ -88,6 +88,15 @@ class Run(Base):
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     result: Mapped[dict | None] = mapped_column(JSONB(none_as_null=True))
     error: Mapped[str | None] = mapped_column(Text)
+
+
+class DevelopmentReview(Base):
+    __tablename__ = "development_reviews"
+
+    run_id: Mapped[UUID] = mapped_column(ForeignKey("runs.id"), primary_key=True)
+    decision: Mapped[str] = mapped_column(String(20))
+    note: Mapped[str] = mapped_column(Text)
+    reviewed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
 class WorkerSample(Base):

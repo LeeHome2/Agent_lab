@@ -18,6 +18,13 @@ button, input, select { font: inherit; }
 .data-lab-result p { margin: .35rem 0; }
 #mock-task-options:not([hidden]) { display: grid; gap: 1rem; }
 #tekken-task-options:not([hidden]) { display: grid; gap: .75rem; }
+#development-task-options:not([hidden]), .development-review { display: grid; gap: .7rem; }
+#development-plan, .development-review textarea {
+  width: 100%; font: inherit; padding: .6rem; resize: vertical; border: 1px solid var(--rule); border-radius: .4rem;
+}
+.development-review { margin-top: .6rem; }
+.development-review .dialog-actions { flex-wrap: wrap; }
+.development-review pre { max-height: 19rem; overflow: auto; font-size: .8rem; }
 #data-lab-task-note, #ohouse-task-note { white-space: normal; }
 button, .api-link {
   min-height: 2.6rem; padding: .55rem .85rem; border: 1px solid var(--rule);

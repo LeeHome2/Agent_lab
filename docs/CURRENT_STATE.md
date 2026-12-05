@@ -1,5 +1,21 @@
 # Current state — 2026-12-05
 
+## Phase 9 — Development plan to owner review
+
+The console registers a development plan in the configured project. A
+project-scoped Windows Worker uses the operator's ChatGPT Codex sign-in and
+an isolated clone. Independent offline Docker tests and the unmerged patch
+are available in the console. The owner can approve the candidate or request
+changes. See [development Worker setup and boundaries](DEVELOPMENT_WORKER.md).
+
+- A real console-registered Tekken plan added a recording-directory
+  write probe and two offline tests in a candidate based on `cb5da61`.
+  The candidate passed seven offline tests and remained pending owner review.
+- The PostgreSQL suite passed 107 tests with one skip, and Alembic reported
+  no schema drift. The isolated check uses a read-only checkout and no network.
+- The pilot is scoped to Tekken source and tests. Approving a review does not
+  apply the patch or merge it. The original checkout stayed intact.
+
 ## Phase 9 — Tekken 8 replay Worker
 
 The replay console job is claimed by a dedicated Windows Worker through a

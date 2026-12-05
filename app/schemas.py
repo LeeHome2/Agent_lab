@@ -5,6 +5,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, model_validator
 
 from app.models import Status
+from app.development_contract import DEVELOPMENT, DevelopmentPlan
 from app.tekken_contract import TEKKEN_REPLAY, TekkenPayload
 
 RunStatus = Literal["running", "completed", "failed", "cancelled"]
@@ -50,7 +51,7 @@ class TaskIn(BaseModel):
 
     title: str = Field(min_length=1, max_length=200)
     payload: MockPayload = Field(default_factory=MockPayload)
-    required_capability: Literal["mock", "provider_probe", "data_lab", "tedoori_ohouse", "tekken_replay"] | None = None
+    required_capability: Literal["mock", "provider_probe", "data_lab", "tedoori_ohouse", "tekken_replay", "development"] | None = None
 
     @model_validator(mode="after")
     def operator_configured_payload(self):
@@ -58,6 +59,8 @@ class TaskIn(BaseModel):
             raise ValueError("This local worker takes operator input and requires an empty task payload.")
         if self.required_capability == TEKKEN_REPLAY:
             TekkenPayload.model_validate(self.payload.model_dump(exclude_unset=True))
+        if self.required_capability == DEVELOPMENT:
+            DevelopmentPlan.model_validate(self.payload.model_dump(exclude_unset=True))
         return self
 
 

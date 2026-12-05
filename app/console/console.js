@@ -205,6 +205,50 @@ function ohouseSummary(result) {
   return summary;
 }
 
+function developmentResult(run) {
+  const report = run.result;
+  const view = element("div", null, "development-review");
+  view.append(element("p", report.checks_passed ? "오프라인 테스트 통과" : "오프라인 테스트 실패", "record-meta"));
+  view.append(element("p", "기준 커밋 · " + report.base_commit.slice(0, 12), "mono record-meta"));
+  view.append(element("p", report.summary));
+  if (report.files.length) view.append(element("p", report.files.join(" · "), "mono record-meta"));
+  const patch = element("details");
+  patch.append(element("summary", "변경 사항 보기"), element("pre", report.patch || "변경 사항 없음"));
+  view.append(patch);
+  const tests = element("details");
+  tests.append(element("summary", "테스트 결과 보기"), element("pre", report.check_output));
+  view.append(tests);
+  if (report.review) {
+    view.append(element("p", (report.review.decision === "approved" ? "승인 기록됨" : "수정 요청 기록됨") +
+      (report.review.note ? " · " + report.review.note : ""), "record-meta"));
+    return view;
+  }
+  const note = element("textarea");
+  note.setAttribute("aria-label", "검토 메모");
+  note.placeholder = "검토 메모 (선택)";
+  note.maxLength = 1000;
+  const actions = element("div", null, "dialog-actions");
+  for (const [decision, label] of [["approved", "검토 승인"], ["changes_requested", "수정 요청"]]) {
+    const button = element("button", label);
+    button.type = "button";
+    button.disabled = decision === "approved" && (!report.checks_passed || !report.patch);
+    button.addEventListener("click", async () => {
+      button.disabled = true;
+      try {
+        await api("/development/runs/" + run.id + "/review", { decision, note: note.value.trim() });
+        notice("검토 결과를 기록했습니다.");
+        await loadWorkspace(state.selected, { keepSelection: true });
+      } catch (error) {
+        notice(error.message, true);
+        button.disabled = false;
+      }
+    });
+    actions.append(button);
+  }
+  view.append(note, actions);
+  return view;
+}
+
 function runRecord(run) {
   const item = element("li");
   const info = element("div", null, "record-line");
@@ -218,7 +262,8 @@ function runRecord(run) {
     details.dataset.runId = run.id;
     const name = run.error != null ? "오류 보기" : "결과 보기";
     details.append(element("summary", name));
-    if (run.result?.kind === "data_lab" && run.error == null) details.append(dataLabSummary(run.result));
+    if (run.result?.kind === "development" && run.error == null) details.append(developmentResult(run));
+    else if (run.result?.kind === "data_lab" && run.error == null) details.append(dataLabSummary(run.result));
     else if (run.result?.kind === "tedoori_ohouse" && run.error == null) details.append(ohouseSummary(run.result));
     else if (run.result?.kind === "tekken_replay" && run.error == null) {
       details.append(element("p", "녹화 파일 · " + run.result.recording, "record-meta"));
@@ -281,6 +326,11 @@ function renderDetail(task, runs, events) {
   }
   if (task.required_capability === "tekken_replay") {
     body.append(element("p", task.status === "queued" ? "Windows 녹화 Worker 대기 중" : "철권 8 · 리플레이 녹화", "record-meta"));
+  }
+  if (task.required_capability === "development") {
+    const plan = element("details");
+    plan.append(element("summary", "등록된 개발 계획"), element("pre", task.payload.plan));
+    body.append(plan);
   }
   const last = runs.at(-1);
   if (task.status === "queued" || task.status === "running") {
@@ -542,6 +592,8 @@ function refreshTaskOptions() {
   $("data-lab-task-note").hidden = type !== "data_lab";
   $("ohouse-task-note").hidden = type !== "tedoori_ohouse";
   $("tekken-task-options").hidden = type !== "tekken_replay";
+  $("development-task-options").hidden = type !== "development";
+  $("development-plan").required = type === "development";
 }
 
 $("task-type").addEventListener("change", refreshTaskOptions);
@@ -571,6 +623,7 @@ onSubmit("task-form", async (form, dialog) => {
         video_title: Array.from(body.title.trim()).slice(0, 100).join(""),
       };
     }
+    if (type === "development") body.payload = { plan: form.get("development_plan"), checks: "tekken_offline" };
   } else {
     body.payload = { fail: form.has("fail"), delay_ms: Number(form.get("delay_ms") || 0) };
     if (form.get("message")) body.payload.message = form.get("message");
@@ -595,7 +648,11 @@ syncPolling();
 (async () => {
   try {
     await loadProjects();
-    await chooseProject(state.projects[0]);
+    const params = new URLSearchParams(location.search);
+    const project = state.projects.find((item) => item.id === params.get("project")) ?? state.projects[0];
+    await chooseProject(project);
+    const task = params.get("task");
+    if (task && state.tasks.some((item) => item.id === task)) await selectTask(task);
   } catch (error) {
     renderRows();
     notice(error.message, true);
