@@ -43,6 +43,22 @@ database storage, backups, images and secrets can still consume credit.
 - The canary used an operator-authorized short-lived IAM token. Any
   unattended Windows federation or production cutover needs its own test.
 
+## Retained resources — 2026-12-05
+
+Read-only project queries confirmed the following inventory. This check
+did not start, change or delete any resource.
+
+| Resource | Observed state |
+| --- | --- |
+| Cloud SQL | Source and restore instances both reported `STOPPED` and activation policy `NEVER`. Each retained a provisioned 10 GB disk. |
+| Cloud SQL backups | Two successful backup records for the source and one for the restore. |
+| Cloud Run | One Worker service reported Ready with no service- or revision-level minimum instance setting. Three pilot Jobs remained defined. |
+| Artifact Registry | One Seoul Docker repository with three image packages, 12 image entries and 66,933,488 bytes reported by the repository. |
+| Secret Manager | Seven pilot secrets remained. Only names were listed during the check. |
+| Compute Engine | The pilot VPC and default network remained. No VM instances, forwarding rules or Cloud Routers were listed. |
+
+The inventory records resource state. No billing totals were queried.
+
 ## Resume and pause
 
 Confirm the CLI is configured for the approved pilot project, then resume

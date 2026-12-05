@@ -4,7 +4,7 @@ x-app: &app
   image: agent-living-lab-app:local
   build: .
   environment: &app-environment
-    DATABASE_URL: postgresql+psycopg://living_lab:living_lab_local@db:5432/living_lab
+    DATABASE_URL: ${AGENT_LAB_DATABASE_URL:-postgresql+psycopg://living_lab:living_lab_local@db:5432/living_lab}
 
 x-app-dependencies: &app-dependencies
   db:
@@ -18,7 +18,7 @@ services:
     environment:
       POSTGRES_DB: living_lab
       POSTGRES_USER: living_lab
-      POSTGRES_PASSWORD: living_lab_local
+      POSTGRES_PASSWORD: ${AGENT_LAB_POSTGRES_PASSWORD:-living_lab_local}
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:

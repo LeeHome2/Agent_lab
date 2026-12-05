@@ -11,6 +11,15 @@ docker compose exec -T api python -m pytest -q
 ```
 Check migrate exited 0, DB/API healthy, worker running, /console/ and queued→running→completed/failed/cancelled history. Do not delete DB volumes. If Docker unavailable, record that instead of claiming tests passed.
 
+The [GitHub workflow](../.github/workflows/ci.yml) runs Compose, health,
+Alembic drift checks and PostgreSQL pytest on the default branch, the
+active Phase 7 branch and pull requests. It generates a fresh database
+password for each job unless `AGENT_LAB_CI_POSTGRES_PASSWORD` is set as
+an Actions secret. It configures both `AGENT_LAB_POSTGRES_PASSWORD` and the
+URL-encoded `AGENT_LAB_DATABASE_URL`. Local Compose uses its default credentials when both settings are
+unset. Set both when overriding the local database credentials.
+The workflow uses no provider or deployment credentials.
+
 ## Phase 2 gates
 - Install dependencies with lockfile, run typecheck, relevant unit tests and production build; document exact commands.
 - Browser shows orthographic modular office with three agents and clear mock mode; deterministic state changes; no required external asset requests.

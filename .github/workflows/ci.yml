@@ -1,0 +1,61 @@
+name: PostgreSQL integration
+
+on:
+  push:
+    branches: [main, "phase7/provider-canary"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  postgres-integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set disposable PostgreSQL credentials
+        shell: bash
+        env:
+          CONFIGURED_DB_PASSWORD: ${{ secrets.AGENT_LAB_CI_POSTGRES_PASSWORD }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os
+          import secrets
+          from urllib.parse import quote
+
+          password = os.environ["CONFIGURED_DB_PASSWORD"] or secrets.token_hex(32)
+          if "\n" in password or "\r" in password:
+              raise SystemExit("CI password must be a single line.")
+          encoded = quote(password, safe="")
+          database_url = f"postgresql+psycopg://living_lab:{encoded}@db:5432/living_lab"
+          for value in dict.fromkeys((password, encoded, database_url)):
+              print("::add-mask::" + value.replace("%", "%25"))
+          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as target:
+              target.write(f"AGENT_LAB_POSTGRES_PASSWORD={password}\nAGENT_LAB_DATABASE_URL={database_url}\n")
+          PY
+
+      - name: Build and start the stack
+        run: docker compose up -d --build --wait --wait-timeout 90
+
+      - name: Check API and Alembic
+        run: |
+          curl --fail --silent --show-error http://127.0.0.1:8000/health
+          docker compose exec -T api alembic check
+
+      - name: Run PostgreSQL integration tests
+        run: docker compose run --rm --no-deps api python -m pytest -q
+
+      - name: Report Compose state
+        if: failure()
+        run: docker compose ps -a
+
+      - name: Stop Compose
+        if: always()
+        run: docker compose down
