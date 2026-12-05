@@ -1,5 +1,30 @@
 # Current state — 2026-12-05
 
+## Phase 7D.4 — separate startup reads and model requests
+
+The connection-limit reproduction confirmed that a catalog read can
+consume the only allowed connection before a model POST. The prior
+live trace contained encrypted connection counts only. The exact
+identity of its first request remains unknown.
+
+The [request-level repair](decisions/015-count-subscription-inference-at-transport.md)
+separates approved read-only startup traffic from the single Responses
+POST inside the pinned Codex client. The relay keeps end-to-end TLS.
+The queue now claims the specified Task only, and refuses it if any Run
+already exists. No database migration was needed.
+
+- Offline Rust tests passed the method and path classification and
+  sticky admission marker. The patched HTTP module's loopback
+  integration test passed across separate connections.
+- The full pinned Codex CLI built successfully. In an offline Docker
+  mock it admitted two startup reads and one Responses POST. The model
+  stub returned HTTP 503 and received no second POST.
+- Four offline Python launcher tests passed. Compose health and Alembic
+  checks passed. PostgreSQL pytest passed 60 tests with one
+  Windows-only skip and the existing Starlette/httpx warning.
+- No model was called during the repair. Wait for explicit approval
+  before any new device login or live submission.
+
 ## Phase 7D.3 — attempted one-shot subscription canary
 
 The isolated Linux CLI completed device login. Its ChatGPT account,

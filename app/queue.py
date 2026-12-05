@@ -1,7 +1,7 @@
 from datetime import datetime, timedelta, timezone
 from uuid import UUID, uuid4
 
-from sqlalchemy import func, select
+from sqlalchemy import exists, func, select
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -47,6 +47,16 @@ class PostgresQueue:
             "local-provider-probe",
             Task.required_capability == PROVIDER_PROBE,
             Task.project_id == project_id,
+            renewable=True,
+        )
+
+    def claim_subscription_probe(self, project_id: UUID, task_id: UUID) -> Claim | None:
+        return self._claim(
+            "local-subscription-probe",
+            Task.required_capability == PROVIDER_PROBE,
+            Task.project_id == project_id,
+            Task.id == task_id,
+            ~exists().where(Run.task_id == Task.id),
             renewable=True,
         )
 

@@ -10,6 +10,7 @@ from sqlalchemy import func, select
 from app.models import Run, WorkerProject
 from app.provider_probe_worker import run_once
 from app.queue import PostgresQueue
+from app.subscription_probe_supervisor import parse_receipt
 from app.recover_workers import prepare_restored_database
 from app.worker_gateway import app, get_db
 from app.worker_registry import enroll, issue, revoke
@@ -139,6 +140,38 @@ def test_local_provider_probe_has_a_project_scoped_queue_and_only_records_synthe
     assert [(event["status"], event["run_id"]) for event in events] == [
         ("queued", None), ("running", run["id"]), ("completed", run["id"]),
     ]
+
+
+def test_subscription_claim_is_exact_and_cannot_be_replayed_after_failure(client, database):
+    pilot = project(client, "Approved subscription canary")
+    other = project(client, "Other project")
+    queued_first = enqueue(client, pilot, "provider_probe")
+    approved = enqueue(client, pilot, "provider_probe")
+    queue = PostgresQueue(database[0])
+    assert queue.claim_subscription_probe(UUID(other), UUID(approved)) is None
+    claim = queue.claim_subscription_probe(UUID(pilot), UUID(approved))
+    assert str(claim.task_id) == approved
+    queue.finish(claim, error="Subscription canary: timeout")
+
+    run, = client.get(f"/tasks/{approved}/runs").json()
+    assert client.post(f"/tasks/{approved}/retry", json={"run_id": run["id"]}).status_code < 300
+    assert queue.claim_subscription_probe(UUID(pilot), UUID(approved)) is None
+    assert client.get(f"/tasks/{queued_first}").json()["status"] == "queued"
+
+
+def test_receipt_requires_one_admitted_model_request_and_only_records_safe_metadata():
+    record = {
+        "failure": None, "model": "gpt-6.2-sol", "startup_warning_count": 0,
+        "requests": {
+            "startup_allowed": 3, "inference_admitted": 1, "inference_blocked": 0, "startup_limit": 0,
+        },
+        "irrelevant_raw_data": "ignored",
+    }
+    result, error = parse_receipt(json.dumps(record))
+    assert error is None and result["startup_requests"] == 3 and result["inference_admitted"] == 1
+    assert "irrelevant_raw_data" not in result
+    record["requests"]["inference_blocked"] = 1
+    assert parse_receipt(json.dumps(record)) == (None, "verification_failed")
 
 
 def test_expiry_requeues_distributed_work_and_never_falls_back_to_legacy(client, gateway, database):

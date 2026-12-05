@@ -68,7 +68,6 @@ timeout` and Events in queued, running, failed order.
 QA Task `f3691183-0525-48af-9f86-2ff9040549c5` and Run `07424b0f-926d-45e0-a95d-c04f3a84d3d2` remain
 in the local test database. The isolated login environment was removed.
 
-Before any newly authorized live attempt, measure startup and inference
-connection requirements separately with synthetic credentials and find
-a way to distinguish read-only startup calls while retaining the
-single-inference budget. Keep live dispatch disabled pending that result.
+[ADR 015](015-count-subscription-inference-at-transport.md) records the
+offline reproduction and replaces the connection cap with a
+request-level policy. Live dispatch still requires fresh approval.
