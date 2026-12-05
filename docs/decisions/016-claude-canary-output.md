@@ -29,3 +29,15 @@ A subsequent live request needs fresh approval and a fresh task. The
 CLI's retry setting was verified against an offline HTTP 503 fixture.
 The native Windows launch does not independently count or interpose on
 encrypted live HTTP requests. Broader dispatch remains gated.
+
+## Approved live rerun of the revised command
+
+A fresh task using commit 2596c0d was approved. The local Claude Pro preflight
+passed and one CLI invocation returned invalid_output after 2,438 ms with a
+45-second limit and zero configured retries. PostgreSQL recorded one failed
+Run and three status Events. The CLI's live HTTP count was not measured.
+
+The error is shared by outer-envelope and inner-result parsing failures.
+The runner discarded raw output, so neither category can be established
+from the recorded data. Add bounded diagnostic categories to distinguish
+these cases offline before considering another separately approved run.

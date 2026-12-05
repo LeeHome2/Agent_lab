@@ -1,5 +1,18 @@
 # Current state — 2026-12-05
 
+## Phase 7E.2 — approved live run of the tool-free Claude canary
+
+The revised runner at commit 2596c0d passed its local Claude Pro subscription
+preflight. The separately approved, fresh synthetic task made one CLI
+invocation with a 45-second limit and the zero-retry setting. It returned
+invalid_output in 2.438 seconds. The local API confirmed one failed Run and
+the queued, running, failed Event sequence. No second invocation was made.
+
+The verifier maps malformed or unexpected CLI envelopes and a missing or
+invalid inner JSON result to the same error. The run retained only the error
+code, so the source of invalid_output is undetermined. The live model POST
+count was not independently observed. See [ADR 016](decisions/016-claude-canary-output.md).
+
 ## Phase 7E.1 — approved Claude subscription attempt and offline correction
 
 The approved Claude Pro canary made one CLI attempt with a 45-second

@@ -135,7 +135,8 @@ an enforced one-request budget, one task, and a 45-second deadline.
 
 The [approved Claude attempt and offline correction](decisions/016-claude-canary-output.md)
 record the live failure, the reproduced CLI turn-count behavior, and the
-verified tool-free JSON path. The revised path awaits a fresh live approval.
+offline-verified tool-free JSON path. Its separately approved live rerun
+returned invalid_output, and the raw output was not retained.
 
 ## Gate before a live provider canary
 
